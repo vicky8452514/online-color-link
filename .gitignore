@@ -1,15 +1,20 @@
+# dependencies / build output
 node_modules/
 build/
 dist/
 coverage/
-.DS_Store
-*.log
+
+# env (keep the example)
 .env*
 !.env.example
 
-# local-only docs (not pushed)
+# logs / OS / test output
+*.log
+.DS_Store
+test-results/
+playwright-report/
+
+# local-only docs and tooling (not pushed)
 ARCHITECTURE.md
 agent.md
-public/assets/aistudio/
 .claude/
-test-results/
