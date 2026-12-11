@@ -1,0 +1,143 @@
+{
+  "app": {
+    "title": "Color Link Online",
+    "subtitle": "Two-Player Path Strategy Duel",
+    "rulesTrigger": "Rules",
+    "soundOn": "Sound On",
+    "soundOff": "Sound Off",
+    "languageSwitch": "繁體中文"
+  },
+  "lobby": {
+    "heading": "Create or Join a Match",
+    "subheading": "Take turns placing endpoints on a 10×10 board (1 on opening turn, 2 afterward—same or mixed colors). Call Impossible anytime to force a timed proof.",
+    "playerNameLabel": "Display Name",
+    "playerNamePlaceholder": "Enter name (optional)",
+    "defaultHostName": "Player 1",
+    "defaultGuestName": "Player 2",
+    "boardLabel": "Select Board Layout",
+    "randomBoard": "Random Board",
+    "randomBoardDesc": "Randomly selects one preset board when the match starts.",
+    "createRoom": "Create Room",
+    "joinHeading": "Join by Room Code",
+    "roomCodePlaceholder": "Enter 6-character code",
+    "joinRoom": "Join Room",
+    "resumeSession": "Reconnect to Room {{code}}",
+    "modeLocalNotice": "Firebase Realtime Database config is not set yet. Running in Local Sync mode (supports dual-tab or dual-window testing).",
+    "modeFirebaseNotice": "Connected to Firebase Realtime Database real-time room sync.",
+    "randomXy": "Random X / Y Anchors",
+    "randomXyDesc": "Generates random X and Y anchor pairs on an open grid, verified solvable.",
+    "randomCorridor": "Random Corridors",
+    "randomCorridorDesc": "Generates random wall corridors, verified to keep the board fully connected.",
+    "randomFortress": "Random Fortress X / Y",
+    "randomFortressDesc": "Random wall segments plus random X / Y anchors, verified solvable."
+  },
+  "waiting": {
+    "title": "Waiting for Opponent",
+    "roomCodeLabel": "Room Code",
+    "copyCode": "Copy Code",
+    "copyLink": "Copy Invite Link",
+    "copied": "Copied",
+    "boardSelected": "Board: {{board}}",
+    "cancelRoom": "Cancel & Return",
+    "shareHint": "Share the room code or link with your opponent to begin immediately."
+  },
+  "boards": {
+    "standard": {
+      "name": "Standard Open",
+      "description": "Classic 10×10 unobstructed grid."
+    },
+    "citadel": {
+      "name": "Citadel Walls",
+      "description": "Central and corner walls that narrow routing corridors.",
+      "variantName": "Citadel Walls #{{n}}"
+    },
+    "twinAnchors": {
+      "name": "Twin X / Y Anchors",
+      "description": "Starts with fixed X and Y endpoint pairs already on the board.",
+      "variantName": "Twin X / Y Anchors #{{n}}"
+    },
+    "fortress": {
+      "name": "Fortress X / Y",
+      "description": "Interior pillars paired with solvable left/right X and Y anchors.",
+      "variantName": "Fortress X / Y #{{n}}"
+    },
+    "corridor": {
+      "name": "Offset Corridors",
+      "description": "Staggered wall segments creating long tactical lanes.",
+      "variantName": "Offset Corridors #{{n}}"
+    }
+  },
+  "hud": {
+    "you": "You",
+    "opponent": "Opponent",
+    "roomCode": "Room",
+    "phasePlacement": "Placement",
+    "phaseProof": "Proof Phase",
+    "phaseFinished": "Match Over",
+    "yourTurnPlaceOne": "Opening turn: choose a color and place 1 endpoint on an empty cell",
+    "yourTurnPlaceTwo": "Your turn: place 2 endpoints (same or different colors)",
+    "opponentTurnPlace": "Waiting for {{name}} to place endpoints",
+    "selectSecondCell": "1st endpoint staged ({{label}}). Switch colors if desired, then click a 2nd cell (click 1st to undo)",
+    "yourTurnProof": "Your turn to prove: every color on the board (including unpaired pieces) needs a non-overlapping path of at least {{min}} cells",
+    "opponentTurnProof": "Waiting for {{name}} to complete the proof",
+    "piecesPlaced": "Pieces Placed",
+    "requiredLinks": "Colors to Prove",
+    "colorPalette": "Select Color (remaining count shown)",
+    "callImpossible": "Call Impossible",
+    "concedeTurn": "Concede Match",
+    "noMovesLeft": "No remaining endpoints or spaces. Call Impossible or concede.",
+    "leaveRoom": "Leave Room",
+    "disconnectedBanner": "Opponent disconnected. Waiting for reconnect ({{seconds}}s left)",
+    "selfReconnecting": "Reconnecting to room…",
+    "timeCritical": "Low Time"
+  },
+  "proof": {
+    "progress": "Verified Links: {{valid}} / {{total}}",
+    "activeColor": "Drawing {{label}} ({{length}} / {{min}} cells)",
+    "pathHint": "Drag or click adjacent cells orthogonally. Step back onto the previous cell to undo.",
+    "clearColor": "Clear Color",
+    "clearAll": "Clear All",
+    "submitProof": "Submit Proof",
+    "giveUpProof": "Give Up Proof",
+    "statusValid": "Valid ({{length}} cells)",
+    "statusShort": "Too short ({{length}} / {{min}})",
+    "statusIncomplete": "Not connected",
+    "statusEmpty": "Not drawn"
+  },
+  "modal": {
+    "rulesTitle": "Color Link Rules",
+    "rulesLine1": "Players take turns ({{turnSec}}s each) placing endpoints on the 10×10 grid. On the opening turn, place 1 endpoint; every turn after, place 2 endpoints of the same or different colors ({{colors}} colors, up to 2 pieces each).",
+    "rulesLine2": "Some boards include wall blocks and pre-placed fixed X / Y pairs. During a proof, every color on the board must be proved: complete pairs connect both endpoints, and unpaired single pieces must extend at least 6 cells.",
+    "rulesLine3": "On your turn, if you believe no valid non-overlapping solution exists where every color on the board has at least {{min}} orthogonal cells, press Call Impossible.",
+    "rulesLine4": "The previous placer enters a {{proofSec}}s Proof Phase: drawing a complete valid solution wins the game; running out of time or giving up awards victory to the challenger.",
+    "close": "Close",
+    "victoryTitle": "Victory",
+    "defeatTitle": "Defeat",
+    "winnerLabel": "Winner: {{name}}",
+    "reasonProofSuccess": "The defender proved a complete valid solution in time.",
+    "reasonProofFailed": "The defender forfeited or could not provide a valid proof.",
+    "reasonProofTimeout": "The defender ran out of time during the proof phase.",
+    "reasonTurnTimeout": "The active player ran out of time on their turn.",
+    "reasonDisconnectTimeout": "Opponent failed to reconnect within the grace period.",
+    "reasonConcede": "Opponent conceded the match.",
+    "rematchBoardLabel": "Next Match Board",
+    "rematchButton": "Rematch",
+    "rematchWaiting": "Rematch requested. Waiting for opponent…",
+    "opponentWantsRematch": "Opponent wants a rematch",
+    "opponentLeft": "Opponent left the room",
+    "exitButton": "Back to Lobby"
+  },
+  "errors": {
+    "roomNotFound": "Room code not found. Check the code and try again.",
+    "roomFull": "This room is already full.",
+    "invalidRoomCode": "Please enter a valid 6-character room code.",
+    "invalidPlacement": "Cannot place that color endpoint on the selected cell.",
+    "cannotCallImpossible": "At least one endpoint must be on the board to call Impossible.",
+    "proofInvalid": "Proof validation failed: {{detail}}",
+    "proofDetailShort": "Pair {{label}} must be at least {{min}} cells long.",
+    "proofDetailDisconnected": "Pair {{label}} does not connect both endpoints.",
+    "proofDetailOverlap": "Paths cannot overlap, self-intersect, or pass through walls/other endpoints.",
+    "proofDetailDiagonal": "Paths must move orthogonally (up, down, left, right).",
+    "networkError": "Network error occurred. Please try again."
+  }
+}

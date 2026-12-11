@@ -1,0 +1,6 @@
+{
+  "name": "Color Link Online",
+  "description": "Two-player online strategy puzzle game on a 10x10 grid with turn timers, proof-phase path validation, and real-time room sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

@@ -1,0 +1,143 @@
+{
+  "app": {
+    "title": "Color Link Online",
+    "subtitle": "雙人策略連線對戰",
+    "rulesTrigger": "規則說明",
+    "soundOn": "音效開啟",
+    "soundOff": "音效關閉",
+    "languageSwitch": "EN"
+  },
+  "lobby": {
+    "heading": "建立或加入對戰房間",
+    "subheading": "10×10 棋盤輪流落子（首手放 1 顆，之後每手放 2 顆可混色），隨時宣告無解迫使對手限時舉證。",
+    "playerNameLabel": "玩家暱稱",
+    "playerNamePlaceholder": "輸入暱稱（選填）",
+    "defaultHostName": "玩家 1",
+    "defaultGuestName": "玩家 2",
+    "boardLabel": "選擇棋盤配置",
+    "randomBoard": "隨機棋盤",
+    "randomBoardDesc": "開局時由系統隨機抽選一種預設盤面。",
+    "createRoom": "建立新房間",
+    "joinHeading": "以房間代碼加入",
+    "roomCodePlaceholder": "輸入 6 碼房號",
+    "joinRoom": "加入房間",
+    "resumeSession": "返回進行中的房間 {{code}}",
+    "modeLocalNotice": "目前尚未填入 Firebase Realtime Database 組態，已啟用本機即時同步模式（支援雙分頁或雙視窗測試）。",
+    "modeFirebaseNotice": "已連線至 Firebase Realtime Database 即時房間服務。",
+    "randomXy": "隨機 X / Y 雙錨點盤",
+    "randomXyDesc": "在空白棋盤上隨機生成 X 與 Y 兩組錨點，並驗證可解。",
+    "randomCorridor": "隨機長廊壁壘盤",
+    "randomCorridorDesc": "隨機生成長廊式牆列，並驗證空間完整連通。",
+    "randomFortress": "隨機堡壘 X / Y 盤",
+    "randomFortressDesc": "隨機牆列搭配隨機 X / Y 錨點，並驗證可解。"
+  },
+  "waiting": {
+    "title": "等待對手加入",
+    "roomCodeLabel": "房間代碼",
+    "copyCode": "複製房號",
+    "copyLink": "複製邀請連結",
+    "copied": "已複製",
+    "boardSelected": "盤面：{{board}}",
+    "cancelRoom": "取消並返回大廳",
+    "shareHint": "將房號或連結分享給對手，對方加入後立即開局。"
+  },
+  "boards": {
+    "standard": {
+      "name": "標準空白盤",
+      "description": "無障礙物的經典 10×10 開放棋盤。"
+    },
+    "citadel": {
+      "name": "要塞牆壁盤",
+      "description": "中央與四角設有牆壁障礙，考驗繞行空間。",
+      "variantName": "要塞牆壁盤 #{{n}}"
+    },
+    "twinAnchors": {
+      "name": "X / Y 雙錨點盤",
+      "description": "開局預置 X 與 Y 兩組固定必連端點。",
+      "variantName": "X / Y 雙錨點盤 #{{n}}"
+    },
+    "fortress": {
+      "name": "堡壘 X / Y 盤",
+      "description": "內側立柱搭配左右兩組可解的 X / Y 固定端點。",
+      "variantName": "堡壘 X / Y 盤 #{{n}}"
+    },
+    "corridor": {
+      "name": "長廊壁壘盤",
+      "description": "錯位牆列形成狹長走廊，壓縮路徑交錯空間。",
+      "variantName": "長廊壁壘盤 #{{n}}"
+    }
+  },
+  "hud": {
+    "you": "你",
+    "opponent": "對手",
+    "roomCode": "房號",
+    "phasePlacement": "落子階段",
+    "phaseProof": "舉證階段",
+    "phaseFinished": "對局結束",
+    "yourTurnPlaceOne": "首回合輪到你：請選擇色票並在空白格放置 1 顆端點",
+    "yourTurnPlaceTwo": "輪到你落子：請放置 2 顆端點（可選同色或不同色票）",
+    "opponentTurnPlace": "等待 {{name}} 落子",
+    "selectSecondCell": "已暫放第 1 顆（色票 {{label}}），可切換色票後點第 2 格（再點原格可取消）",
+    "yourTurnProof": "輪到你舉證：盤面上所有色票（含落單端點）皆須連出至少 {{min}} 格不重疊路徑",
+    "opponentTurnProof": "等待 {{name}} 完成舉證繪線",
+    "piecesPlaced": "已放端點",
+    "requiredLinks": "待舉證色數",
+    "colorPalette": "選擇色票（數字為剩餘顆數）",
+    "callImpossible": "宣告無解",
+    "concedeTurn": "放棄並認輸",
+    "noMovesLeft": "無剩餘可放端點或空間，請宣告無解或放棄",
+    "leaveRoom": "離開房間",
+    "disconnectedBanner": "對手已斷線，等待重連（剩餘 {{seconds}} 秒）",
+    "selfReconnecting": "正在嘗試重新連線至房間…",
+    "timeCritical": "時間緊迫"
+  },
+  "proof": {
+    "progress": "已驗證連線：{{valid}} / {{total}}",
+    "activeColor": "目前繪線：{{label}}（{{length}} / {{min}} 格）",
+    "pathHint": "拖曳或逐格點擊繪製正交路徑，回退前一格可撤銷一步。",
+    "clearColor": "清除此色路徑",
+    "clearAll": "全部重繪",
+    "submitProof": "提交舉證",
+    "giveUpProof": "放棄舉證",
+    "statusValid": "已達標（{{length}} 格）",
+    "statusShort": "格數不足（{{length}} / {{min}} 格）",
+    "statusIncomplete": "尚未連至另一端點",
+    "statusEmpty": "尚未繪製"
+  },
+  "modal": {
+    "rulesTitle": "Color Link 規則說明",
+    "rulesLine1": "雙方於 10×10 棋盤輪流落子（每回合限時 {{turnSec}} 秒）。開局首手僅放 1 顆端點，之後每回合放置 2 顆端點，可自由選擇相同或不同色票（共 {{colors}} 色，每色最多 2 顆）。",
+    "rulesLine2": "部分棋盤包含牆壁障礙與預置固定端點（X / Y）。舉證時，盤面上所有色票皆須證明：已成對者須連接兩端點，落單端點亦須自該格連出至少 6 格不重疊路徑。",
+    "rulesLine3": "輪到自己時，若認為盤面已無法為所有已上場色票連出互不重疊且長度至少 {{min}} 格的正交路徑，可按「宣告無解」。",
+    "rulesLine4": "宣告後由上一手落子者進入 {{proofSec}} 秒舉證期：成功畫出全部合法路徑即由舉證方獲勝，逾時或放棄則宣告方獲勝。",
+    "close": "關閉",
+    "victoryTitle": "你獲勝了",
+    "defeatTitle": "對手獲勝",
+    "winnerLabel": "勝者：{{name}}",
+    "reasonProofSuccess": "舉證方於限時內成功連通全部色對。",
+    "reasonProofFailed": "舉證方放棄舉證或未能提出合法路徑。",
+    "reasonProofTimeout": "舉證方逾時未完成舉證。",
+    "reasonTurnTimeout": "落子方逾時未完成行動。",
+    "reasonDisconnectTimeout": "對手斷線超時未歸，自動判定獲勝。",
+    "reasonConcede": "對手已選擇認輸。",
+    "rematchBoardLabel": "下一局棋盤選擇",
+    "rematchButton": "再戰一局",
+    "rematchWaiting": "已投票再戰，等待對手確認…",
+    "opponentWantsRematch": "對手希望再戰一局",
+    "opponentLeft": "對手已離開房間",
+    "exitButton": "返回大廳"
+  },
+  "errors": {
+    "roomNotFound": "找不到此房間代碼，請確認是否輸入正確。",
+    "roomFull": "此房間人數已滿。",
+    "invalidRoomCode": "請輸入 6 碼房間代碼。",
+    "invalidPlacement": "該位置或色票無法放置端點。",
+    "cannotCallImpossible": "目前盤面尚無已放置的端點可供舉證。",
+    "proofInvalid": "舉證路徑未通過規則檢查：{{detail}}",
+    "proofDetailShort": "色對 {{label}} 路徑長度不足 {{min}} 格。",
+    "proofDetailDisconnected": "色對 {{label}} 尚未連接兩端點。",
+    "proofDetailOverlap": "路徑發生交叉、重疊或經過牆壁／其他端點。",
+    "proofDetailDiagonal": "路徑僅允許上下左右正交移動。",
+    "networkError": "連線發生異常，請稍後再試。"
+  }
+}
