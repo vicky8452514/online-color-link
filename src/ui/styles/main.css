@@ -27,8 +27,8 @@
   --accent-primary-hover: #7acfa1;
   --accent-primary-ink: #0f3b33;
   --accent-text: #1b6b5f;
-  --accent-challenge: #d8ed68;
-  --accent-challenge-hover: #c9e24a;
+  --accent-challenge: #91d9b2;
+  --accent-challenge-hover: #67da9a;
   --accent-challenge-ink: #2b3a05;
   --accent-danger: #b42318;
   --accent-danger-soft: rgba(180, 35, 24, 0.12);
@@ -39,39 +39,39 @@
   --shadow-token: rgba(18, 64, 60, 0.35);
 
   /* 14 High-Contrast Distinct Player Pair Colors + Adaptive Ink */
-  --color-pair-1: #ef4444;
-  --color-pair-1-ink: #ffffff;
-  --color-pair-2: #3b82f6;
-  --color-pair-2-ink: #ffffff;
-  --color-pair-3: #10b981;
+  --color-pair-1: #eccfcf;
+  --color-pair-1-ink: #042f2e;
+  --color-pair-2: #b2cefc;
+  --color-pair-2-ink: #042f2e;
+  --color-pair-3: #9fd6c4;
   --color-pair-3-ink: #042f2e;
-  --color-pair-4: #f59e0b;
+  --color-pair-4: #f3d8a9;
   --color-pair-4-ink: #1c1917;
-  --color-pair-5: #a855f7;
-  --color-pair-5-ink: #ffffff;
-  --color-pair-6: #06b6d4;
+  --color-pair-5: #d7b8f3;
+  --color-pair-5-ink: #042f2e;
+  --color-pair-6: #9eccd4;
   --color-pair-6-ink: #083344;
-  --color-pair-7: #f43f5e;
-  --color-pair-7-ink: #ffffff;
-  --color-pair-8: #84cc16;
+  --color-pair-7: #f7b8c2;
+  --color-pair-7-ink: #042f2e;
+  --color-pair-8: #c6dea3;
   --color-pair-8-ink: #1a2e05;
-  --color-pair-9: #f97316;
+  --color-pair-9: #e3cfc1;
   --color-pair-9-ink: #1c1917;
-  --color-pair-10: #6366f1;
-  --color-pair-10-ink: #ffffff;
-  --color-pair-11: #14b8a6;
+  --color-pair-10: #cccce1;
+  --color-pair-10-ink: #042f2e;
+  --color-pair-11: #bbc7c6;
   --color-pair-11-ink: #042f2e;
-  --color-pair-12: #ec4899;
-  --color-pair-12-ink: #ffffff;
-  --color-pair-13: #eab308;
+  --color-pair-12: #dcb1c7;
+  --color-pair-12-ink: #042f2e;
+  --color-pair-13: #dccc9e;
   --color-pair-13-ink: #1c1917;
-  --color-pair-14: #94a3b8;
+  --color-pair-14: #caddf7;
   --color-pair-14-ink: #0f172a;
 
   /* Fixed Pre-Placed X / Y Anchor Colors */
-  --color-fixed-x: #475569;
-  --color-fixed-x-ink: #ffffff;
-  --color-fixed-y: #fde68a;
+  --color-fixed-x: #a9e4e8;
+  --color-fixed-x-ink: #1c1917;
+  --color-fixed-y: #d8ed68;
   --color-fixed-y-ink: #1c1917;
 
   /* Typography */
@@ -319,12 +319,6 @@ input:focus-visible {
   max-width: 66ch;
 }
 
-.lobby-notice {
-  margin-top: 0.875rem;
-  font-size: 0.8125rem;
-  color: var(--text-muted);
-}
-
 .lobby-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
@@ -414,7 +408,7 @@ input:focus-visible {
   gap: 1px;
   padding: 2px;
   border-radius: 4px;
-  background-color: var(--bg-canvas);
+  background-color: var(--bg-board);
   border: 1px solid var(--border-subtle);
 }
 
@@ -444,7 +438,7 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  background-color: var(--bg-canvas);
+  background-color: var(--bg-board);
   border: 1px dashed var(--border-strong);
   font-family: var(--font-mono);
   font-size: 1.15rem;
@@ -685,7 +679,7 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   font-family: var(--font-mono);
-  font-size: clamp(0.7rem, 1.45vw, 0.95rem);
+  font-size: clamp(0.7rem, 2vw, 0.95rem);
   font-weight: 600;
   line-height: 1;
   box-shadow: 0 2px 6px var(--shadow-token);
@@ -693,7 +687,7 @@ input:focus-visible {
 }
 
 .endpoint-token.is-fixed {
-  border-radius: 6px;
+  border-radius: 8px;
   border: 2px solid var(--bg-canvas);
   box-shadow:
     0 0 0 2px var(--text-primary),
@@ -814,7 +808,7 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   font-family: var(--font-mono);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
   transition:
