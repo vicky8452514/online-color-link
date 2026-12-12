@@ -873,7 +873,11 @@ export class AppController {
       const boardHost = document.createElement('div');
       boardHost.dataset.slot = 'board-host';
 
+      const hudHolder = document.createElement('div');
+      hudHolder.dataset.slot = 'hud-holder';
+
       boardColumn.appendChild(statusHolder);
+      boardColumn.appendChild(hudHolder);
       boardColumn.appendChild(bannerHolder);
       boardColumn.appendChild(boardHost);
 
@@ -1067,6 +1071,15 @@ export class AppController {
     }
     sidePanel.innerHTML = '';
 
+    // Timer and players sit under the turn status strip, above the board.
+    const hudHolder = this.mainEl.querySelector<HTMLElement>('[data-slot="hud-holder"]');
+    if (!hudHolder) {
+      return;
+    }
+    hudHolder.innerHTML = '';
+    const hudPanel = document.createElement('div');
+    hudPanel.className = 'panel hud-panel';
+
     // 1. Timer Block
     const timerBlock = document.createElement('div');
     timerBlock.className = 'timer-block';
@@ -1107,7 +1120,7 @@ export class AppController {
 
     timerBlock.appendChild(phaseMeta);
     timerBlock.appendChild(timerVal);
-    sidePanel.appendChild(timerBlock);
+    hudPanel.appendChild(timerBlock);
 
     // 2. Players Block
     const playersList = document.createElement('div');
@@ -1133,7 +1146,8 @@ export class AppController {
       row.appendChild(roleMeta);
       playersList.appendChild(row);
     }
-    sidePanel.appendChild(playersList);
+    hudPanel.appendChild(playersList);
+    hudHolder.appendChild(hudPanel);
 
     // 3. Context-Specific Controls
     if (game.phase === 'placement') {

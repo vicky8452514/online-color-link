@@ -1134,3 +1134,26 @@ input:focus-visible {
     transform: scale(1);
   }
 }
+
+/* Timer + players block shown above the board */
+.hud-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+.hud-panel .timer-block,
+.hud-panel .players-list {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.hud-panel .players-list {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.hud-panel .player-row {
+  flex: 1 1 140px;
+}
