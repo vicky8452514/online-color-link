@@ -263,7 +263,7 @@ export function getBoardCategoryForSelection(selectionId: string): BoardCategory
   );
 }
 
-/** Detail options of a category: numbered boards first, then its random option. */
+/** Detail options of a category: its random option first, then the numbered boards. */
 export function getCategoryOptions(category: BoardCategory): readonly BoardCategoryOption[] {
   const presets = getCategoryPresets(category);
   const options: BoardCategoryOption[] = presets.map((preset, index) =>
@@ -272,7 +272,7 @@ export function getCategoryOptions(category: BoardCategory): readonly BoardCateg
       : {id: preset.id, labelKey: preset.nameKey, labelParams: preset.nameParams, preset},
   );
   if (category.randomOption) {
-    options.push({id: category.randomOption.id, labelKey: category.randomOption.nameKey, preset: null});
+    options.unshift({id: category.randomOption.id, labelKey: category.randomOption.nameKey, preset: null});
   }
   return options;
 }
