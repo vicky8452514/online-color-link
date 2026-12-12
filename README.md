@@ -13,6 +13,7 @@ A two-player online color-linking puzzle game: 10x10 board, turn timer, proof-ph
 - ✨ Added a starter draw animation
 - ✨ Added category-based board pickers
 - 🎨 UI: timer and players block moved above the board
+- 🎨 UI: new light theme in mint green, lime yellow, glacier blue and milk white
 
 ### 2026-12-11
 - ✨ Added 36 boards and random-board modes
@@ -53,6 +54,7 @@ Without Firebase configured (see `.env.example`), the app uses a built-in local 
 - ✨ 新增開局抽籤動畫
 - ✨ 新增依分類選擇棋盤
 - 🎨 調整介面：計時與玩家資訊移到棋盤上方
+- 🎨 全新亮色主題：薄荷綠、青檸黃、冰川藍、乳白
 
 ### 2026-12-11
 - ✨ 新增 36 種棋盤與隨機棋盤模式
