@@ -16,7 +16,7 @@ test.describe('Phase 1 MVP two-player room flow', () => {
 
     // 1. Host creates a standard room with blank nickname (default name)
     await hostPage.goto(BASE_URL);
-    await hostPage.locator('[data-board-id="standard"]').click();
+    await hostPage.locator('[data-category-id="blank"]').click();
     await hostPage.getByTestId('create-room-btn').click();
 
     const roomCodeEl = hostPage.getByTestId('room-code-display');
@@ -91,6 +91,7 @@ test.describe('Phase 1 MVP two-player room flow', () => {
 
     const boardSelect = hostPage.getByTestId('rematch-board-select');
     await expect(boardSelect).toBeVisible();
+    await hostPage.getByTestId('rematch-category-select').selectOption('fortress');
     await boardSelect.selectOption('fortress-xy');
 
     await hostPage.getByTestId('rematch-btn').click();

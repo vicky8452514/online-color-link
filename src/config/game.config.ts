@@ -6,6 +6,19 @@ export interface ColorSlotConfig {
   readonly isFixed?: boolean;
 }
 
+export interface StarterDrawConfig {
+  /** Delay between the first two name flips (ms). */
+  readonly initialIntervalMs: number;
+  /** Each flip slows the interval by this factor to mimic a decelerating wheel. */
+  readonly slowdownFactor: number;
+  /** Number of name flips before the result locks in (the last flip lands on the starter). */
+  readonly flips: number;
+  /** How long the result stays visible before the overlay fades (ms). */
+  readonly resultHoldMs: number;
+  /** Only animate when the match started within this window, so reloads do not replay it (ms). */
+  readonly freshWindowMs: number;
+}
+
 export interface GameConfig {
   readonly gridSize: number;
   readonly turnDurationSeconds: number;
@@ -18,6 +31,7 @@ export interface GameConfig {
   readonly standardTurnPlacements: number;
   readonly roomCodeLength: number;
   readonly roomCodeAlphabet: string;
+  readonly starterDraw: StarterDrawConfig;
   readonly colorSlots: readonly ColorSlotConfig[];
   readonly fixedPairSlots: Readonly<Record<'X' | 'Y', ColorSlotConfig>>;
 }
@@ -66,6 +80,13 @@ export const GAME_CONFIG: GameConfig = {
   standardTurnPlacements: 2,
   roomCodeLength: 6,
   roomCodeAlphabet: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
+  starterDraw: {
+    initialIntervalMs: 70,
+    slowdownFactor: 1.12,
+    flips: 14,
+    resultHoldMs: 1200,
+    freshWindowMs: 8000,
+  },
   colorSlots,
   fixedPairSlots,
 };

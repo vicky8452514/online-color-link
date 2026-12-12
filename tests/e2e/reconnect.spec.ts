@@ -15,7 +15,7 @@ test.describe('Disconnect, reload, and exit-rejoin recovery', () => {
     const guestPage = await guestContext.newPage();
 
     await hostPage.goto(BASE_URL);
-    await hostPage.locator('[data-board-id="standard"]').click();
+    await hostPage.locator('[data-category-id="blank"]').click();
     await hostPage.getByTestId('create-room-btn').click();
 
     const roomCode = (await hostPage.getByTestId('room-code-display').textContent())?.trim() ?? '';

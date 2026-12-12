@@ -180,6 +180,103 @@ export const BOARD_PRESETS: readonly BoardPreset[] = [
   variant('corridor-walls-10', 'boards.corridor', 10, [[1, 2], [2, 2], [2, 8], [3, 2], [3, 8], [4, 1], [4, 2], [4, 8], [5, 1], [5, 7], [5, 8], [6, 1], [6, 7], [7, 1], [7, 7], [8, 7]], []),
 ];
 
+export interface BoardCategoryOption {
+  readonly id: string;
+  readonly labelKey: string;
+  readonly labelParams?: Readonly<Record<string, string | number>>;
+  /** Preset used for the preview thumbnail; null for random options. */
+  readonly preset: BoardPreset | null;
+}
+
+export interface BoardCategory {
+  readonly id: string;
+  readonly nameKey: string;
+  readonly descriptionKey: string;
+  /** Preset ids equal to the prefix or starting with `${prefix}-`; null for the fully random category. */
+  readonly presetPrefix: string | null;
+  /** Selection id that randomises inside this category; null when the category has no such option. */
+  readonly randomOption: {readonly id: string; readonly nameKey: string} | null;
+}
+
+/** Top-level categories shown in the lobby and rematch pickers. */
+export const BOARD_CATEGORIES: readonly BoardCategory[] = [
+  {
+    id: 'random-all',
+    nameKey: 'boardCategories.randomAll.name',
+    descriptionKey: 'boardCategories.randomAll.description',
+    presetPrefix: null,
+    randomOption: {id: RANDOM_BOARD_ID, nameKey: 'lobby.randomBoard'},
+  },
+  {
+    id: 'blank',
+    nameKey: 'boardCategories.blank.name',
+    descriptionKey: 'boardCategories.blank.description',
+    presetPrefix: 'standard',
+    randomOption: null,
+  },
+  {
+    id: 'citadel',
+    nameKey: 'boardCategories.citadel.name',
+    descriptionKey: 'boardCategories.citadel.description',
+    presetPrefix: 'citadel-walls',
+    randomOption: {id: 'random-citadel', nameKey: 'lobby.randomCitadel'},
+  },
+  {
+    id: 'twin',
+    nameKey: 'boardCategories.twin.name',
+    descriptionKey: 'boardCategories.twin.description',
+    presetPrefix: 'twin-anchors-xy',
+    randomOption: {id: 'random-xy', nameKey: 'lobby.randomXy'},
+  },
+  {
+    id: 'fortress',
+    nameKey: 'boardCategories.fortress.name',
+    descriptionKey: 'boardCategories.fortress.description',
+    presetPrefix: 'fortress-xy',
+    randomOption: {id: 'random-fortress', nameKey: 'lobby.randomFortress'},
+  },
+  {
+    id: 'corridor',
+    nameKey: 'boardCategories.corridor.name',
+    descriptionKey: 'boardCategories.corridor.description',
+    presetPrefix: 'corridor-walls',
+    randomOption: {id: 'random-corridor', nameKey: 'lobby.randomCorridor'},
+  },
+];
+
+export function getCategoryPresets(category: BoardCategory): readonly BoardPreset[] {
+  const prefix = category.presetPrefix;
+  if (prefix === null) {
+    return [];
+  }
+  return BOARD_PRESETS.filter((p) => p.id === prefix || p.id.startsWith(`${prefix}-`));
+}
+
+/** Finds the category owning a selection id (a preset id or a random option id). */
+export function getBoardCategoryForSelection(selectionId: string): BoardCategory {
+  return (
+    BOARD_CATEGORIES.find(
+      (category) =>
+        category.randomOption?.id === selectionId ||
+        getCategoryPresets(category).some((p) => p.id === selectionId),
+    ) ?? BOARD_CATEGORIES[0]
+  );
+}
+
+/** Detail options of a category: numbered boards first, then its random option. */
+export function getCategoryOptions(category: BoardCategory): readonly BoardCategoryOption[] {
+  const presets = getCategoryPresets(category);
+  const options: BoardCategoryOption[] = presets.map((preset, index) =>
+    presets.length > 1
+      ? {id: preset.id, labelKey: 'lobby.variantOption', labelParams: {n: index + 1}, preset}
+      : {id: preset.id, labelKey: preset.nameKey, labelParams: preset.nameParams, preset},
+  );
+  if (category.randomOption) {
+    options.push({id: category.randomOption.id, labelKey: category.randomOption.nameKey, preset: null});
+  }
+  return options;
+}
+
 export function getBoardPresetById(id: string): BoardPreset | undefined {
   return BOARD_PRESETS.find((preset) => preset.id === id);
 }
@@ -343,6 +440,13 @@ export function selectBoardPreset(
   const mode = RANDOM_BOARD_MODES.find((item) => item.id === presetId);
   if (mode) {
     return generateRandomBoard(mode, rng);
+  }
+  const pickCategory = BOARD_CATEGORIES.find((item) => item.randomOption?.id === presetId);
+  if (pickCategory) {
+    const pool = getCategoryPresets(pickCategory);
+    if (pool.length > 0) {
+      return pool[Math.floor(rng() * pool.length) % pool.length];
+    }
   }
   return getBoardPresetById(presetId) ?? BOARD_PRESETS[0];
 }

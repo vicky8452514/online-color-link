@@ -321,3 +321,18 @@ describe('Core rules engine', () => {
     expect(hostService.getContext()?.room.game.startingPlayer).toBe('guest');
   });
 });
+
+describe('board categories', () => {
+  it('groups every preset into exactly one category and resolves random options', async () => {
+    const {BOARD_CATEGORIES, BOARD_PRESETS, getBoardCategoryForSelection, getCategoryOptions, selectBoardPreset} =
+      await import('../../src/config/boards.config');
+    const grouped = BOARD_CATEGORIES.flatMap((c) =>
+      getCategoryOptions(c).flatMap((o) => (o.preset ? [o.preset.id] : [])),
+    );
+    expect(grouped.sort()).toEqual(BOARD_PRESETS.map((p) => p.id).sort());
+    expect(getBoardCategoryForSelection('fortress-xy-4').id).toBe('fortress');
+    expect(getBoardCategoryForSelection('random-corridor').id).toBe('corridor');
+    const pick = selectBoardPreset('random-citadel', () => 0.5);
+    expect(getBoardCategoryForSelection(pick.id).id).toBe('citadel');
+  });
+});

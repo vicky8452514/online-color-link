@@ -15,8 +15,8 @@
     "defaultHostName": "玩家 1",
     "defaultGuestName": "玩家 2",
     "boardLabel": "選擇棋盤配置",
-    "randomBoard": "隨機棋盤",
-    "randomBoardDesc": "開局時由系統隨機抽選一種預設盤面。",
+    "randomBoard": "全部隨機",
+    "randomBoardDesc": "開局時由系統從所有棋盤中隨機抽選。",
     "createRoom": "建立新房間",
     "joinHeading": "以房間代碼加入",
     "roomCodePlaceholder": "輸入 6 碼房號",
@@ -29,7 +29,12 @@
     "randomCorridor": "隨機長廊壁壘盤",
     "randomCorridorDesc": "隨機生成長廊式牆列，並驗證空間完整連通。",
     "randomFortress": "隨機堡壘 X / Y 盤",
-    "randomFortressDesc": "隨機牆列搭配隨機 X / Y 錨點，並驗證可解。"
+    "randomFortressDesc": "隨機牆列搭配隨機 X / Y 錨點，並驗證可解。",
+    "variantOption": "#{{n}}",
+    "randomCitadel": "隨機（此類別盤面）",
+    "categoryLabel": "棋盤類別",
+    "detailLabel": "細項",
+    "detailFixed": "無細項"
   },
   "waiting": {
     "title": "等待對手加入",
@@ -120,12 +125,13 @@
     "reasonTurnTimeout": "落子方逾時未完成行動。",
     "reasonDisconnectTimeout": "對手斷線超時未歸，自動判定獲勝。",
     "reasonConcede": "對手已選擇認輸。",
-    "rematchBoardLabel": "下一局棋盤選擇",
+    "rematchBoardLabel": "下一局棋盤細項",
     "rematchButton": "再戰一局",
     "rematchWaiting": "已投票再戰，等待對手確認…",
     "opponentWantsRematch": "對手希望再戰一局",
     "opponentLeft": "對手已離開房間",
-    "exitButton": "返回大廳"
+    "exitButton": "返回大廳",
+    "rematchCategoryLabel": "下一局棋盤類別"
   },
   "errors": {
     "roomNotFound": "找不到此房間代碼，請確認是否輸入正確。",
@@ -139,5 +145,36 @@
     "proofDetailOverlap": "路徑發生交叉、重疊或經過牆壁／其他端點。",
     "proofDetailDiagonal": "路徑僅允許上下左右正交移動。",
     "networkError": "連線發生異常，請稍後再試。"
+  },
+  "boardCategories": {
+    "randomAll": {
+      "name": "全部隨機",
+      "description": "從所有棋盤中隨機抽選。"
+    },
+    "blank": {
+      "name": "空白",
+      "description": "無障礙的標準棋盤。"
+    },
+    "citadel": {
+      "name": "要塞",
+      "description": "牆壁圍成的要塞盤面。"
+    },
+    "twin": {
+      "name": "X / Y 雙錨點",
+      "description": "預置 X 與 Y 兩組錨點。"
+    },
+    "fortress": {
+      "name": "要塞 X / Y",
+      "description": "牆壁搭配 X / Y 錨點。"
+    },
+    "corridor": {
+      "name": "長廊壁壘",
+      "description": "長廊式牆列盤面。"
+    }
+  },
+  "draw": {
+    "title": "抽籤決定先手",
+    "drawing": "抽籤中…",
+    "result": "{{name}} 先手"
   }
 }

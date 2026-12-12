@@ -1,9 +1,12 @@
 import {
+  BOARD_CATEGORIES,
   BOARD_PRESETS,
+  getBoardCategoryForSelection,
   getBoardDisplayName,
-  RANDOM_BOARD_MODES,
+  getCategoryOptions,
   getBoardPresetById,
   RANDOM_BOARD_ID,
+  type BoardCategory,
   type BoardPreset,
 } from '../config/boards.config';
 import {GAME_CONFIG, getColorSlotConfig} from '../config/game.config';
@@ -128,6 +131,8 @@ export class AppController {
   private activeProofColor: string | null = null;
   private draftProofPaths: ProofPaths = {};
   private lastSyncedPhaseKey = '';
+  private lastDrawKey = '';
+  private drawTimer: ReturnType<typeof setTimeout> | null = null;
   private boardRenderer: BoardRenderer | null = null;
   private timerValueEl: HTMLElement | null = null;
   private timerCriticalEl: HTMLElement | null = null;
@@ -242,6 +247,78 @@ export class AppController {
 
     this.syncTimers(room, role);
     this.renderAll();
+    this.maybePlayStarterDraw(room);
+  }
+
+  /** Plays the first-move draw once per game start; both clients derive the result from state. */
+  private maybePlayStarterDraw(room: RoomState): void {
+    const {game} = room;
+    if (game.phase !== 'placement' || game.turnCount !== 0) {
+      return;
+    }
+    const drawKey = `${room.roomCode}:${game.phaseStartedAt}`;
+    if (drawKey === this.lastDrawKey) {
+      return;
+    }
+    this.lastDrawKey = drawKey;
+    if (Math.abs(Date.now() - game.phaseStartedAt) > GAME_CONFIG.starterDraw.freshWindowMs) {
+      return;
+    }
+    this.playStarterDraw(room);
+  }
+
+  private playStarterDraw(room: RoomState): void {
+    if (this.drawTimer) {
+      clearTimeout(this.drawTimer);
+    }
+    const draw = GAME_CONFIG.starterDraw;
+    const roles: ('host' | 'guest')[] = ['host', 'guest'];
+    const nameOf = (role: 'host' | 'guest') =>
+      this.resolvePlayerName(room.players[role]?.name, role);
+    const starter = room.game.startingPlayer;
+
+    const overlay = document.createElement('div');
+    overlay.className = 'draw-overlay';
+    overlay.dataset.testid = 'starter-draw';
+
+    const card = document.createElement('div');
+    card.className = 'draw-card';
+    const title = document.createElement('div');
+    title.className = 'draw-title';
+    title.textContent = t('draw.title');
+    const slot = document.createElement('div');
+    slot.className = 'draw-slot';
+    const status = document.createElement('div');
+    status.className = 'draw-status';
+    status.textContent = t('draw.drawing');
+    card.append(title, slot, status);
+    overlay.appendChild(card);
+    this.shellEl.appendChild(overlay);
+
+    // Flip between both names, decelerating, and land on the real starter on the last flip.
+    const lastIndex = draw.flips - 1;
+    const startOffset = roles.indexOf(starter) === (lastIndex % 2) ? 0 : 1;
+    let flip = 0;
+    let interval = draw.initialIntervalMs;
+    const step = () => {
+      const role = roles[(flip + startOffset) % roles.length];
+      slot.textContent = nameOf(role);
+      slot.classList.toggle('is-host', role === 'host');
+      this.audio.play('step');
+      if (flip >= lastIndex) {
+        slot.classList.add('is-final');
+        status.textContent = t('draw.result', {name: nameOf(starter)});
+        this.drawTimer = setTimeout(() => {
+          overlay.classList.add('is-leaving');
+          this.drawTimer = setTimeout(() => overlay.remove(), 300);
+        }, draw.resultHoldMs);
+        return;
+      }
+      flip += 1;
+      interval *= draw.slowdownFactor;
+      this.drawTimer = setTimeout(step, interval);
+    };
+    step();
   }
 
   private clonePaths(paths: ProofPaths): ProofPaths {
@@ -403,6 +480,47 @@ export class AppController {
     return mini;
   }
 
+  /** First detail option of a category (a numbered board, or the random option). */
+  private getDefaultOptionId(category: BoardCategory): string {
+    return getCategoryOptions(category)[0]?.id ?? RANDOM_BOARD_ID;
+  }
+
+  /** Builds the detail dropdown listing a category's numbered boards and its random option. */
+  private createDetailSelect(
+    category: BoardCategory,
+    selectedId: string,
+    disabled: boolean,
+  ): HTMLSelectElement {
+    const select = document.createElement('select');
+    select.className = 'input-field select-field';
+    const options = getCategoryOptions(category);
+    for (const option of options) {
+      const el = document.createElement('option');
+      el.value = option.id;
+      el.textContent = t(option.labelKey, option.labelParams);
+      select.appendChild(el);
+    }
+    select.value = options.some((o) => o.id === selectedId) ? selectedId : (options[0]?.id ?? '');
+    select.disabled = disabled || options.length <= 1;
+    return select;
+  }
+
+  /** Shows the chosen board in the preview slot, or a question mark for random options. */
+  private renderBoardPreview(host: HTMLElement, selectionId: string): void {
+    host.innerHTML = '';
+    const preset = getBoardPresetById(selectionId);
+    if (preset) {
+      const mini = this.renderMiniBoardPreview(preset);
+      mini.classList.add('is-large');
+      host.appendChild(mini);
+      return;
+    }
+    const thumb = document.createElement('div');
+    thumb.className = 'mini-board-random is-large';
+    thumb.textContent = '?';
+    host.appendChild(thumb);
+  }
+
   private renderLobby(): void {
     this.mainEl.innerHTML = '';
 
@@ -468,65 +586,56 @@ export class AppController {
     const optionsGrid = document.createElement('div');
     optionsGrid.className = 'board-options';
 
-    for (const preset of BOARD_PRESETS) {
+    const selectedCategory = getBoardCategoryForSelection(this.selectedBoardId);
+    for (const category of BOARD_CATEGORIES) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `board-option${this.selectedBoardId === preset.id ? ' is-selected' : ''}`;
-      btn.dataset.boardId = preset.id;
+      btn.className = `board-option${category.id === selectedCategory.id ? ' is-selected' : ''}`;
+      btn.dataset.categoryId = category.id;
 
-      btn.appendChild(this.renderMiniBoardPreview(preset));
+      const title = document.createElement('span');
+      title.className = 'board-option-title';
+      title.textContent = t(category.nameKey);
 
-      const optTitle = document.createElement('span');
-      optTitle.className = 'board-option-title';
-      optTitle.textContent = t(preset.nameKey, preset.nameParams);
+      const desc = document.createElement('span');
+      desc.className = 'board-option-desc';
+      desc.textContent = t(category.descriptionKey);
 
-      const optDesc = document.createElement('span');
-      optDesc.className = 'board-option-desc';
-      optDesc.textContent = t(preset.descriptionKey);
-
-      btn.appendChild(optTitle);
-      btn.appendChild(optDesc);
+      btn.appendChild(title);
+      btn.appendChild(desc);
       btn.addEventListener('click', () => {
-        this.selectedBoardId = preset.id;
-        this.renderLobby();
+        if (category.id !== selectedCategory.id) {
+          this.selectedBoardId = this.getDefaultOptionId(category);
+          this.renderLobby();
+        }
       });
       optionsGrid.appendChild(btn);
     }
 
-    const randomOptions = [
-      {id: RANDOM_BOARD_ID, nameKey: 'lobby.randomBoard', descriptionKey: 'lobby.randomBoardDesc'},
-      ...RANDOM_BOARD_MODES,
-    ];
-    for (const option of randomOptions) {
-      const randomBtn = document.createElement('button');
-      randomBtn.type = 'button';
-      randomBtn.className = `board-option${this.selectedBoardId === option.id ? ' is-selected' : ''}`;
-      randomBtn.dataset.boardId = option.id;
+    const previewHost = document.createElement('div');
+    previewHost.className = 'board-preview';
+    previewHost.dataset.testid = 'board-preview';
 
-      const randomThumb = document.createElement('div');
-      randomThumb.className = 'mini-board-random';
-      randomThumb.textContent = '?';
+    const detailSelect = this.createDetailSelect(selectedCategory, this.selectedBoardId, false);
+    detailSelect.id = 'lobby-board-select';
+    detailSelect.dataset.testid = 'lobby-board-select';
+    const renderPreview = () => this.renderBoardPreview(previewHost, detailSelect.value);
+    detailSelect.addEventListener('change', () => {
+      this.selectedBoardId = detailSelect.value;
+      renderPreview();
+    });
+    renderPreview();
 
-      const randomTitle = document.createElement('span');
-      randomTitle.className = 'board-option-title';
-      randomTitle.textContent = t(option.nameKey);
-
-      const randomDesc = document.createElement('span');
-      randomDesc.className = 'board-option-desc';
-      randomDesc.textContent = t(option.descriptionKey);
-
-      randomBtn.appendChild(randomThumb);
-      randomBtn.appendChild(randomTitle);
-      randomBtn.appendChild(randomDesc);
-      randomBtn.addEventListener('click', () => {
-        this.selectedBoardId = option.id;
-        this.renderLobby();
-      });
-      optionsGrid.appendChild(randomBtn);
-    }
+    const detailLabel = document.createElement('label');
+    detailLabel.className = 'field-label board-detail-label';
+    detailLabel.htmlFor = detailSelect.id;
+    detailLabel.textContent = t('lobby.detailLabel');
 
     boardGroup.appendChild(boardLabel);
     boardGroup.appendChild(optionsGrid);
+    boardGroup.appendChild(previewHost);
+    boardGroup.appendChild(detailLabel);
+    boardGroup.appendChild(detailSelect);
     createPanel.appendChild(boardGroup);
 
     const createBtn = document.createElement('button');
@@ -1442,42 +1551,61 @@ export class AppController {
     const selectGroup = document.createElement('div');
     selectGroup.className = 'modal-select-group';
 
+    const categorySelect = document.createElement('select');
+    categorySelect.id = 'rematch-category-select';
+    categorySelect.className = 'input-field select-field';
+    categorySelect.dataset.testid = 'rematch-category-select';
+    categorySelect.disabled = oppVote === 'exit';
+    for (const category of BOARD_CATEGORIES) {
+      const opt = document.createElement('option');
+      opt.value = category.id;
+      opt.textContent = t(category.nameKey);
+      categorySelect.appendChild(opt);
+    }
+    const currentCategory = getBoardCategoryForSelection(this.rematchBoardSelection);
+    categorySelect.value = currentCategory.id;
+
+    const categoryLabel = document.createElement('label');
+    categoryLabel.className = 'field-label';
+    categoryLabel.htmlFor = categorySelect.id;
+    categoryLabel.textContent = t('modal.rematchCategoryLabel');
+
     const selectLabel = document.createElement('label');
-    selectLabel.className = 'field-label';
+    selectLabel.className = 'field-label board-detail-label';
     selectLabel.htmlFor = 'rematch-board-select';
     selectLabel.textContent = t('modal.rematchBoardLabel');
 
-    const boardSelect = document.createElement('select');
-    boardSelect.id = 'rematch-board-select';
-    boardSelect.className = 'input-field select-field';
-    boardSelect.dataset.testid = 'rematch-board-select';
-    boardSelect.disabled = oppVote === 'exit';
+    // Detail dropdown is rebuilt whenever the category changes.
+    let boardSelect = this.createDetailSelect(
+      currentCategory,
+      this.rematchBoardSelection,
+      oppVote === 'exit',
+    );
+    const wireDetail = (select: HTMLSelectElement) => {
+      select.id = 'rematch-board-select';
+      select.dataset.testid = 'rematch-board-select';
+      select.addEventListener('change', () => {
+        this.rematchBoardSelection = select.value;
+        void this.roomService.setRematchBoardSelection(select.value);
+      });
+    };
+    wireDetail(boardSelect);
 
-    const randomOpt = document.createElement('option');
-    randomOpt.value = RANDOM_BOARD_ID;
-    randomOpt.textContent = t('lobby.randomBoard');
-    boardSelect.appendChild(randomOpt);
-
-    for (const mode of RANDOM_BOARD_MODES) {
-      const opt = document.createElement('option');
-      opt.value = mode.id;
-      opt.textContent = t(mode.nameKey);
-      boardSelect.appendChild(opt);
-    }
-
-    for (const preset of BOARD_PRESETS) {
-      const opt = document.createElement('option');
-      opt.value = preset.id;
-      opt.textContent = t(preset.nameKey, preset.nameParams);
-      boardSelect.appendChild(opt);
-    }
-
-    boardSelect.value = this.rematchBoardSelection;
-    boardSelect.addEventListener('change', () => {
-      this.rematchBoardSelection = boardSelect.value;
-      void this.roomService.setRematchBoardSelection(boardSelect.value);
+    categorySelect.addEventListener('change', () => {
+      const category = BOARD_CATEGORIES.find((c) => c.id === categorySelect.value);
+      if (!category) {
+        return;
+      }
+      const next = this.createDetailSelect(category, '', oppVote === 'exit');
+      wireDetail(next);
+      boardSelect.replaceWith(next);
+      boardSelect = next;
+      this.rematchBoardSelection = next.value;
+      void this.roomService.setRematchBoardSelection(next.value);
     });
 
+    selectGroup.appendChild(categoryLabel);
+    selectGroup.appendChild(categorySelect);
     selectGroup.appendChild(selectLabel);
     selectGroup.appendChild(boardSelect);
     card.appendChild(selectGroup);
