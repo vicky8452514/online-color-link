@@ -32,9 +32,7 @@
     "randomFortressDesc": "隨機牆列搭配隨機 X / Y 錨點，並驗證可解。",
     "variantOption": "#{{n}}",
     "randomCitadel": "隨機（此類別盤面）",
-    "categoryLabel": "棋盤類別",
-    "detailLabel": "細項",
-    "detailFixed": "無細項"
+    "categoryLabel": "棋盤類別"
   },
   "waiting": {
     "title": "等待對手加入",
@@ -125,7 +123,7 @@
     "reasonTurnTimeout": "落子方逾時未完成行動。",
     "reasonDisconnectTimeout": "對手斷線超時未歸，自動判定獲勝。",
     "reasonConcede": "對手已選擇認輸。",
-    "rematchBoardLabel": "下一局棋盤細項",
+    "rematchBoardLabel": "下一局棋盤",
     "rematchButton": "再戰一局",
     "rematchWaiting": "已投票再戰，等待對手確認…",
     "opponentWantsRematch": "對手希望再戰一局",

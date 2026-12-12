@@ -626,15 +626,9 @@ export class AppController {
     });
     renderPreview();
 
-    const detailLabel = document.createElement('label');
-    detailLabel.className = 'field-label board-detail-label';
-    detailLabel.htmlFor = detailSelect.id;
-    detailLabel.textContent = t('lobby.detailLabel');
-
     boardGroup.appendChild(boardLabel);
     boardGroup.appendChild(optionsGrid);
     boardGroup.appendChild(previewHost);
-    boardGroup.appendChild(detailLabel);
     boardGroup.appendChild(detailSelect);
     createPanel.appendChild(boardGroup);
 

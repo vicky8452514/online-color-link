@@ -32,9 +32,7 @@
     "randomFortressDesc": "Random wall segments plus random X / Y anchors, verified solvable.",
     "variantOption": "#{{n}}",
     "randomCitadel": "Random (this category)",
-    "categoryLabel": "Board Category",
-    "detailLabel": "Board Detail",
-    "detailFixed": "No sub-options"
+    "categoryLabel": "Board Category"
   },
   "waiting": {
     "title": "Waiting for Opponent",
