@@ -137,6 +137,7 @@ export class RealtimeQueue implements MatchmakingTransport {
   private offset: Promise<() => number> | null = null;
   private lastWriteAt = 0;
   private stopPresence: (() => void) | null = null;
+  private presenceVersion = 0;
 
   constructor(private readonly db: Database) {}
 
@@ -228,21 +229,24 @@ export class RealtimeQueue implements MatchmakingTransport {
 
   public async removeTicket(bucket: string, roomCode: string): Promise<void> {
     const ticketRef = this.ticketRef(bucket);
-    await onDisconnect(ticketRef).cancel();
+    // Removed before the disconnect handler is cancelled, so closing the tab in between is safe.
     await runTransaction(
       ticketRef,
       (current: QueueTicket | null) => removeTransition(current, roomCode),
       {applyLocally: false},
     );
+    await onDisconnect(ticketRef).cancel();
   }
 
   public async setPresence(uid: string, state: PresenceState | null): Promise<void> {
     const presenceRef = ref(this.db, `${NETWORK_CONFIG.presencePathPrefix}/${uid}`);
     this.stopPresence?.();
     this.stopPresence = null;
+    const version = ++this.presenceVersion;
     if (!state) {
-      await onDisconnect(presenceRef).cancel();
+      // Removed first: if the tab closes before the cancel, the handler still cleans up.
       await remove(presenceRef);
+      await onDisconnect(presenceRef).cancel();
       return;
     }
     // Written again after every reconnect, because a disconnect removes the entry.
@@ -252,7 +256,12 @@ export class RealtimeQueue implements MatchmakingTransport {
       }
       void onDisconnect(presenceRef)
         .remove()
-        .then(() => set(presenceRef, {state, updatedAt: serverTimestamp()}))
+        // A later call may have replaced or cleared the entry while this one was waiting.
+        .then(() =>
+          version === this.presenceVersion
+            ? set(presenceRef, {state, updatedAt: serverTimestamp()})
+            : undefined,
+        )
         .catch((error: unknown) => console.warn('Presence update failed.', error));
     });
   }

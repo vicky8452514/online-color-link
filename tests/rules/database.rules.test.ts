@@ -20,7 +20,7 @@ import {BOARD_CATEGORIES, BOARD_PRESETS, getBoardPresetById} from '../../src/con
 import {NETWORK_CONFIG} from '../../src/config/network.config';
 import {createInitialGameState, startMatch} from '../../src/core/rules';
 import type {PlayerRole, PlayerSlotState, RoomState} from '../../src/core/types';
-import {RealtimeDatabaseTransport} from '../../src/network/firebase.transport';
+import {RealtimeDatabaseTransport, RealtimeQueue} from '../../src/network/firebase.transport';
 import {MatchmakingService, resolveCategory} from '../../src/network/matchmaking.service';
 import {RoomService} from '../../src/network/room.service';
 
@@ -304,6 +304,34 @@ describe('the client works under the rules', () => {
     void carol.matchmaking.cancel();
   }, 60_000);
 
+  it('leaves no presence entry when it is cleared before the server has answered', async () => {
+    const queue = new RealtimeQueue(as('alice'));
+    // Connected first: the handler then runs at once, with its write still to come.
+    await queue.setPresence('alice', 'playing');
+    await settle();
+    void queue.setPresence('alice', 'searching');
+    await queue.setPresence('alice', null);
+    await settle();
+    await env.withSecurityRulesDisabled(async (context) => {
+      const db = context.database() as unknown as Database;
+      expect((await get(ref(db, NETWORK_CONFIG.presencePathPrefix))).val()).toBeNull();
+    });
+  });
+
+  it('leaves no presence entry when the tab closes while it is being cleared', async () => {
+    const database = as('alice');
+    const queue = new RealtimeQueue(database);
+    await queue.setPresence('alice', 'playing');
+    await settle();
+    void queue.setPresence('alice', null);
+    goOffline(database);
+    await settle();
+    await env.withSecurityRulesDisabled(async (context) => {
+      const db = context.database() as unknown as Database;
+      expect((await get(ref(db, NETWORK_CONFIG.presencePathPrefix))).val()).toBeNull();
+    });
+  });
+
   it('pairs two matchmaking players and counts them', async () => {
     const alice = player('alice');
     const bob = player('bob');
@@ -317,6 +345,7 @@ describe('the client works under the rules', () => {
     await until(() => counts.includes(2));
     stop();
     await bob.rooms.leaveRoom();
+    await until(() => alice.rooms.getContext()?.room.game.phase === 'finished');
     await alice.rooms.leaveRoom();
   }, 60_000);
 
