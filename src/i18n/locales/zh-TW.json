@@ -93,6 +93,7 @@
     "noMovesLeft": "無剩餘可放端點或空間，請宣告無解或放棄",
     "leaveRoom": "離開房間",
     "disconnectedBanner": "對手已斷線，等待重連（剩餘 {{seconds}} 秒）",
+    "leftBanner": "對手已離開房間，等待重新加入（剩餘 {{seconds}} 秒）",
     "selfReconnecting": "正在嘗試重新連線至房間…",
     "timeCritical": "時間緊迫",
     "botLevel": "電腦難度"
@@ -192,7 +193,7 @@
     "start": "尋找對手",
     "searching": "配對中…",
     "elapsed": "已等待 {{seconds}} 秒",
-    "online": "線上：配對中 {{searching}} 人・對戰中 {{playing}} 人",
+    "online": "線上（含自己）：配對中 {{searching}} 人・對戰中 {{playing}} 人",
     "cancel": "取消配對",
     "promptQuestion": "還沒找到對手，要改和電腦對戰嗎？",
     "playComputer": "和電腦對戰",

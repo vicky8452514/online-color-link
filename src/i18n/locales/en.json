@@ -93,6 +93,7 @@
     "noMovesLeft": "No remaining endpoints or spaces. Call Impossible or concede.",
     "leaveRoom": "Leave Room",
     "disconnectedBanner": "Opponent disconnected. Waiting for reconnect ({{seconds}}s left)",
+    "leftBanner": "Opponent left the room. Waiting for them to rejoin ({{seconds}} s left)",
     "selfReconnecting": "Reconnecting to room…",
     "timeCritical": "Low Time",
     "botLevel": "Computer level"
@@ -192,7 +193,7 @@
     "start": "Find Opponent",
     "searching": "Finding an opponent…",
     "elapsed": "Waited {{seconds}} s",
-    "online": "Online: {{searching}} searching · {{playing}} playing",
+    "online": "Online, you included: {{searching}} searching · {{playing}} playing",
     "cancel": "Cancel Search",
     "promptQuestion": "No opponent yet. Play against the computer instead?",
     "playComputer": "Play the Computer",

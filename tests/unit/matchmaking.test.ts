@@ -209,6 +209,54 @@ describe('Matchmaking service', () => {
     expect(queue.presence.size).toBe(1);
   });
 
+  it.each(['waiter', 'claimer'] as const)(
+    'ends the match when the %s leaves, and never sends them back into it',
+    async (leaver) => {
+      const {queue, player} = lobby();
+      const [waiter, claimer] = [player(), player()];
+      await waiter.matchmaking.start('Waiter');
+      await claimer.matchmaking.start('Claimer');
+      await settle();
+      const [goes, stays] = leaver === 'waiter' ? [waiter, claimer] : [claimer, waiter];
+      const oldCode = goes.rooms.getContext()!.room.roomCode;
+      const stayingRole = stays.rooms.getContext()!.role;
+
+      await goes.rooms.leaveRoom();
+      await settle();
+      const game = stays.rooms.getContext()!.room.game;
+      expect(game.phase).toBe('finished');
+      expect(game.winner).toBe(stayingRole);
+      expect(game.winReason).toBe('concede');
+      expect(queue.presence.size).toBe(1);
+
+      await goes.matchmaking.start('Again');
+      await settle();
+      expect(goes.matchmaking.getState()).toBe('searching');
+      expect(goes.rooms.getContext()!.room.roomCode).not.toBe(oldCode);
+      expect([...queue.presence.values()].map((e) => e.state).sort()).toEqual([
+        'playing',
+        'searching',
+      ]);
+
+      await stays.rooms.submitRematchVote('exit');
+      await settle();
+      await goes.matchmaking.cancel();
+      expect(stays.rooms.getContext()).toBeNull();
+      expect(queue.presence.size).toBe(0);
+    },
+  );
+
+  it('keeps a room-code game open for a player who leaves, so they can rejoin', async () => {
+    const {player} = lobby();
+    const [host, guest] = [player(), player()];
+    const created = await host.rooms.createRoom('Host', 'standard');
+    if (!created.ok) throw new Error(created.error);
+    await guest.rooms.joinRoom(created.room.roomCode, 'Guest');
+    await guest.rooms.leaveRoom();
+    expect(host.rooms.getContext()!.room.game.phase).toBe('placement');
+    expect(host.rooms.getContext()!.room.players.guest?.left).toBe(true);
+  });
+
   it('ignores a ticket that has gone stale and waits instead', async () => {
     const {clock, queue, player} = lobby();
     await queue.publishTicket(BUCKET_NAME, 'ghost', 'GHOST');

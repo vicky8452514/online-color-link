@@ -26,7 +26,13 @@ import {
   DeterministicTimer,
   formatCountdown,
 } from '../core/timer';
-import type {PiecePlacement, ProofPaths, ProofValidationIssue, RoomState} from '../core/types';
+import type {
+  PiecePlacement,
+  PlayerSlotState,
+  ProofPaths,
+  ProofValidationIssue,
+  RoomState,
+} from '../core/types';
 import {onLocaleChange, t, toggleLocale} from '../i18n';
 import type {MatchmakingService} from '../network/matchmaking.service';
 import type {RoomContext, RoomService} from '../network/room.service';
@@ -377,9 +383,7 @@ export class AppController {
         NETWORK_CONFIG.reconnectGraceSeconds,
         (tick) => {
           if (this.disconnectBannerEl) {
-            this.disconnectBannerEl.textContent = t('hud.disconnectedBanner', {
-              seconds: tick.remainingSeconds,
-            });
+            this.disconnectBannerEl.textContent = this.awayText(opponent, tick.remainingSeconds);
           }
         },
         () => {
@@ -389,6 +393,11 @@ export class AppController {
     } else {
       this.disconnectTimer.stop();
     }
+  }
+
+  /** A player who pressed leave is told apart from one whose connection dropped. */
+  private awayText(opponent: PlayerSlotState, seconds: number): string {
+    return t(opponent.left ? 'hud.leftBanner' : 'hud.disconnectedBanner', {seconds});
   }
 
   private updateTimerDisplay(remainingSeconds: number): void {
@@ -1203,7 +1212,7 @@ export class AppController {
         NETWORK_CONFIG.reconnectGraceSeconds,
         Date.now(),
       );
-      this.disconnectBannerEl.textContent = t('hud.disconnectedBanner', {seconds: rem});
+      this.disconnectBannerEl.textContent = this.awayText(opponentPlayer, rem);
     }
   }
 
@@ -1285,7 +1294,7 @@ export class AppController {
         NETWORK_CONFIG.reconnectGraceSeconds,
         Date.now(),
       );
-      banner.textContent = t('hud.disconnectedBanner', {seconds: rem});
+      banner.textContent = this.awayText(opponent, rem);
       bannerHolder.appendChild(banner);
       this.disconnectBannerEl = banner;
     }

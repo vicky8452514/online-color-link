@@ -465,7 +465,10 @@ export class RoomService {
       if (room.game.phase === 'waiting' && role === 'host') {
         await this.transport.deleteRoom(room.roomCode);
       } else {
+        // A matched stranger cannot come back by code, so leaving a running game forfeits it.
+        const forfeit = room.matchmaking ? concedeGame(room.game, role, now) : null;
         await this.transport.updateRoom(room.roomCode, {
+          ...(forfeit?.ok ? {game: forfeit.state} : {}),
           [`rematchVotes/${role}`]: 'exit',
           [`players/${role}/connected`]: false,
           [`players/${role}/left`]: true,

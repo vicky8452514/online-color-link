@@ -66,6 +66,29 @@ test.describe('Random matchmaking', () => {
     await second.context().close();
   });
 
+  test('ends the match for the other player when one leaves', async ({browser}) => {
+    const first = await openPlayer(browser);
+    await findOpponent(first);
+    await expect.poll(() => queuedRoom(first)).toBeTruthy();
+    const second = await openPlayer(browser);
+    await second.getByTestId('random-match-btn').click();
+    await expect(first.getByTestId('board-column')).toBeVisible();
+    await expect(second.getByTestId('board-column')).toBeVisible();
+
+    await first.getByTestId('leave-room-btn').click();
+    await expect(second.getByTestId('game-over-modal')).toBeVisible();
+    await expect(second.getByTestId('rematch-btn')).toBeDisabled();
+    await expect(second.getByTestId('disconnect-banner')).toHaveCount(0);
+    await second.getByTestId('exit-lobby-btn').click();
+    await expect(second.getByTestId('random-match-btn')).toBeVisible();
+    await expect
+      .poll(async () => Object.values((await relayValue<object>(second, PRESENCE_KEY)) ?? {}).filter(Boolean))
+      .toHaveLength(0);
+
+    await first.context().close();
+    await second.context().close();
+  });
+
   test('asks after a minute, and can keep waiting or play the computer', async ({browser}) => {
     const page = await openPlayer(browser);
     await findOpponent(page);
