@@ -535,16 +535,8 @@ export class AppController {
     subtitle.className = 'lobby-subtitle';
     subtitle.textContent = t('lobby.subheading');
 
-    const notice = document.createElement('p');
-    notice.className = 'lobby-notice';
-    notice.textContent =
-      this.roomService.transportMode === 'firebase'
-        ? t('lobby.modeFirebaseNotice')
-        : t('lobby.modeLocalNotice');
-
     header.appendChild(title);
     header.appendChild(subtitle);
-    header.appendChild(notice);
     this.mainEl.appendChild(header);
 
     const grid = document.createElement('div');

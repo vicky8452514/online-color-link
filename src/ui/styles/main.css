@@ -1,68 +1,77 @@
 :root {
-  /* 60% Dominant Tabletop Canvas */
-  --bg-canvas: #0e1117;
-  --bg-board: #141922;
+  /* Brand palette: sky #69C8F2, lemon #F6E65B, cloud #FFF5DF, sea #A8DFF0 */
+  --palette-sky: #69c8f2;
+  --palette-lemon: #f6e86b;
+  --palette-sea: #a8dff0;
+  --palette-cloud: #fff5df;
 
-  /* 30% Structural Surfaces & Hairlines */
-  --bg-surface: #1b2230;
-  --bg-surface-hover: #222b3d;
-  --bg-cell: #161c27;
-  --bg-cell-hover: #20293a;
-  --cell-wall: #2b3446;
-  --cell-wall-stripe: #364156;
-  --border-subtle: #283244;
-  --border-strong: #3b475e;
-  --text-primary: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
+  /* 60% Dominant Canvas (cloud white) */
+  --bg-canvas: #efebe2;
+  --bg-board: #c1eefc;
 
-  /* 10% High-Intent Accents */
-  --accent-primary: #38bdf8;
-  --accent-primary-hover: #7dd3fc;
-  --accent-primary-ink: #082f49;
-  --accent-challenge: #f59e0b;
-  --accent-challenge-hover: #fbbf24;
-  --accent-challenge-ink: #1c1917;
-  --accent-danger: #ef4444;
-  --accent-danger-soft: rgba(239, 68, 68, 0.14);
-  --accent-success: #10b981;
-  --accent-success-soft: rgba(16, 185, 129, 0.14);
-  --backdrop-scrim: rgba(7, 10, 15, 0.78);
+  /* 30% Structural Surfaces & Hairlines (sky / sea blue tints) */
+  --bg-surface: #ade5ff;
+  --bg-surface-hover: #c8e8f3;
+  --bg-cell: #fffaee;
+  --bg-cell-hover: #e0f3fa;
+  --cell-wall: #7ac0da;
+  --cell-wall-stripe: #6ebbc7;
+  --border-subtle: #9fd0e2;
+  --border-strong: #5fa6c0;
+  --text-primary: #0f3347;
+  --text-secondary: #25506a;
+  --text-muted: #44667b;
+
+  /* 10% High-Intent Accents (sky primary, lemon challenge) */
+  --accent-primary: #69c8f2;
+  --accent-primary-hover: #4fbbec;
+  --accent-primary-ink: #082c40;
+  --accent-text: #0b5f87;
+  --accent-challenge: #fae955;
+  --accent-challenge-hover: #f7e85d;
+  --accent-challenge-ink: #3a3203;
+  --accent-danger: #b42318;
+  --accent-danger-soft: rgba(180, 35, 24, 0.12);
+  --accent-success: #167050;
+  --accent-success-soft: rgba(22, 112, 80, 0.14);
+  --backdrop-scrim: rgba(126, 177, 205, 0.486);
+  --focus-ring: #0b5f87;
+  --shadow-token: rgba(15, 51, 71, 0.35);
 
   /* 14 High-Contrast Distinct Player Pair Colors + Adaptive Ink */
-  --color-pair-1: #ef4444;
-  --color-pair-1-ink: #ffffff;
-  --color-pair-2: #3b82f6;
-  --color-pair-2-ink: #ffffff;
-  --color-pair-3: #10b981;
+  --color-pair-1: #eccfcf;
+  --color-pair-1-ink: #042f2e;
+  --color-pair-2: #b2cefc;
+  --color-pair-2-ink: #042f2e;
+  --color-pair-3: #9fd6c4;
   --color-pair-3-ink: #042f2e;
-  --color-pair-4: #f59e0b;
+  --color-pair-4: #f3d8a9;
   --color-pair-4-ink: #1c1917;
-  --color-pair-5: #a855f7;
-  --color-pair-5-ink: #ffffff;
-  --color-pair-6: #06b6d4;
+  --color-pair-5: #d7b8f3;
+  --color-pair-5-ink: #042f2e;
+  --color-pair-6: #9eccd4;
   --color-pair-6-ink: #083344;
-  --color-pair-7: #f43f5e;
-  --color-pair-7-ink: #ffffff;
-  --color-pair-8: #84cc16;
+  --color-pair-7: #f7b8c2;
+  --color-pair-7-ink: #042f2e;
+  --color-pair-8: #c6dea3;
   --color-pair-8-ink: #1a2e05;
-  --color-pair-9: #f97316;
+  --color-pair-9: #e3cfc1;
   --color-pair-9-ink: #1c1917;
-  --color-pair-10: #6366f1;
-  --color-pair-10-ink: #ffffff;
-  --color-pair-11: #14b8a6;
+  --color-pair-10: #cccce1;
+  --color-pair-10-ink: #042f2e;
+  --color-pair-11: #bbc7c6;
   --color-pair-11-ink: #042f2e;
-  --color-pair-12: #ec4899;
-  --color-pair-12-ink: #ffffff;
-  --color-pair-13: #eab308;
+  --color-pair-12: #dcb1c7;
+  --color-pair-12-ink: #042f2e;
+  --color-pair-13: #dccc9e;
   --color-pair-13-ink: #1c1917;
-  --color-pair-14: #94a3b8;
+  --color-pair-14: #caddf7;
   --color-pair-14-ink: #0f172a;
 
   /* Fixed Pre-Placed X / Y Anchor Colors */
-  --color-fixed-x: #e2e8f0;
-  --color-fixed-x-ink: #0f172a;
-  --color-fixed-y: #fde68a;
+  --color-fixed-x: #a8dff0;
+  --color-fixed-x-ink: #1c1917;
+  --color-fixed-y: #f8ee98;
   --color-fixed-y-ink: #1c1917;
 
   /* Typography */
@@ -106,7 +115,7 @@ select {
 
 button:focus-visible,
 input:focus-visible {
-  outline: 2px solid var(--accent-primary);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -271,7 +280,7 @@ input:focus-visible {
 }
 
 .input-field:focus {
-  border-color: var(--accent-primary);
+  border-color: var(--accent-text);
 }
 
 .input-code {
@@ -308,12 +317,6 @@ input:focus-visible {
   margin: 0;
   color: var(--text-muted);
   max-width: 66ch;
-}
-
-.lobby-notice {
-  margin-top: 0.875rem;
-  font-size: 0.8125rem;
-  color: var(--text-muted);
 }
 
 .lobby-grid {
@@ -379,7 +382,7 @@ input:focus-visible {
 }
 
 .board-option.is-selected {
-  border-color: var(--accent-primary);
+  border-color: var(--accent-text);
   background-color: var(--bg-cell-hover);
 }
 
@@ -405,7 +408,7 @@ input:focus-visible {
   gap: 1px;
   padding: 2px;
   border-radius: 4px;
-  background-color: var(--bg-canvas);
+  background-color: var(--bg-board);
   border: 1px solid var(--border-subtle);
 }
 
@@ -420,10 +423,12 @@ input:focus-visible {
 
 .mini-cell.is-x {
   background-color: var(--color-fixed-x);
+  outline: 1px solid var(--text-primary);
 }
 
 .mini-cell.is-y {
   background-color: var(--color-fixed-y);
+  outline: 1px solid var(--text-primary);
 }
 
 .mini-board-random {
@@ -433,12 +438,12 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  background-color: var(--bg-canvas);
+  background-color: var(--bg-board);
   border: 1px dashed var(--border-strong);
   font-family: var(--font-mono);
   font-size: 1.15rem;
   font-weight: 600;
-  color: var(--accent-primary);
+  color: var(--accent-text);
 }
 
 .join-row {
@@ -473,7 +478,7 @@ input:focus-visible {
   font-weight: 600;
   letter-spacing: 0.22em;
   font-variant-numeric: tabular-nums;
-  color: var(--accent-primary);
+  color: var(--accent-text);
 }
 
 .waiting-meta {
@@ -539,7 +544,7 @@ input:focus-visible {
   padding: 0.75rem 1rem;
   border-radius: var(--radius-inner);
   border: 1px solid var(--accent-challenge);
-  background-color: rgba(245, 158, 11, 0.1);
+  background-color: rgba(246, 230, 91, 0.45);
   color: var(--text-primary);
   font-size: 0.875rem;
   font-weight: 600;
@@ -612,8 +617,8 @@ input:focus-visible {
 }
 
 .board-cell.is-pending-first {
-  border-color: var(--accent-primary);
-  box-shadow: inset 0 0 0 2px var(--accent-primary);
+  border-color: var(--accent-text);
+  box-shadow: inset 0 0 0 2px var(--accent-text);
 }
 
 .board-cell.is-path-head {
@@ -674,19 +679,19 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   font-family: var(--font-mono);
-  font-size: clamp(0.7rem, 1.45vw, 0.95rem);
+  font-size: clamp(0.7rem, 2vw, 0.95rem);
   font-weight: 600;
   line-height: 1;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 2px 6px var(--shadow-token);
   transition: transform 150ms var(--ease-snappy);
 }
 
 .endpoint-token.is-fixed {
-  border-radius: 6px;
+  border-radius: 8px;
   border: 2px solid var(--bg-canvas);
   box-shadow:
     0 0 0 2px var(--text-primary),
-    0 2px 6px rgba(0, 0, 0, 0.45);
+    0 2px 6px var(--shadow-token);
 }
 
 .endpoint-token.is-pending {
@@ -755,7 +760,7 @@ input:focus-visible {
 }
 
 .player-row.is-active {
-  border-color: var(--accent-primary);
+  border-color: var(--accent-text);
 }
 
 .player-name {
@@ -803,7 +808,7 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   font-family: var(--font-mono);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -845,7 +850,7 @@ input:focus-visible {
 
 .color-swatch.is-selected {
   border-color: var(--text-primary);
-  box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--accent-primary);
+  box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--accent-text);
 }
 
 .color-swatch:disabled {
@@ -877,7 +882,7 @@ input:focus-visible {
 }
 
 .proof-pair-row.is-selected {
-  border-color: var(--accent-primary);
+  border-color: var(--accent-text);
 }
 
 .proof-pair-row.is-valid {
@@ -905,6 +910,7 @@ input:focus-visible {
 
 .proof-chip.is-fixed {
   border-radius: 4px;
+  border: 1px solid var(--text-primary);
 }
 
 .proof-pair-status {
@@ -1001,7 +1007,7 @@ input:focus-visible {
   margin: 0 0 1rem;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--accent-primary);
+  color: var(--accent-text);
 }
 
 /* Responsive Breakpoints */
@@ -1113,7 +1119,7 @@ input:focus-visible {
 }
 
 .draw-slot.is-final {
-  color: var(--accent-primary);
+  color: var(--accent-text);
   animation: draw-pop 360ms var(--ease-snappy);
 }
 
