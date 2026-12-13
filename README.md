@@ -2,11 +2,16 @@
 
 **English** | [繁體中文](#繁體中文)
 
-A two-player online color-linking puzzle game: 10x10 board, turn timer, proof-phase path validation and real-time room sync.
+A two-player online color-linking puzzle game, with a single-player mode against the computer: 10x10 board, turn timer, proof-phase path validation and real-time room sync.
 
 🎮 **Play online:** https://vicky8452514.github.io/online-color-link/
 
 ## 📢 Changelog
+
+### 2026-12-13
+- 🤖 Single-player mode: play the computer at Easy, Normal or Hard
+- ✨ The computer only plays moves it can prove, calls "impossible" on unsolvable boards and draws its own proof when challenged
+- ✨ Its thinking runs in the background, so the board stays responsive
 
 ### 2026-12-12
 - 🚀 Live release on GitHub Pages with online 2-player battles (Firebase real-time sync)
@@ -21,7 +26,6 @@ A two-player online color-linking puzzle game: 10x10 board, turn timer, proof-ph
 
 ## 🗺️ Coming Soon
 
-- 🤖 Single-player mode against the computer (AI opponent)
 - 🌐 Online random matchmaking
 - More boards and polish based on player feedback
 
@@ -43,11 +47,16 @@ Without Firebase configured (see `.env.example`), the app uses a built-in local 
 
 [English](#color-link-online) | **繁體中文**
 
-雙人線上連色策略益智遊戲：10x10 棋盤、回合計時、證明階段路徑驗證與即時房間同步。
+雙人線上連色策略益智遊戲，也能單人挑戰電腦：10x10 棋盤、回合計時、證明階段路徑驗證與即時房間同步。
 
 🎮 **線上遊玩：** https://vicky8452514.github.io/online-color-link/
 
 ## 📢 更新紀錄
+
+### 2026-12-13
+- 🤖 單人模式：與電腦對戰，可選簡單、普通、困難三種難度
+- ✨ 電腦只下能證明有解的棋，遇到無解盤面會宣告無解，被宣告時也會自己畫出證明
+- ✨ 電腦在背景思考，棋盤操作不會卡住
 
 ### 2026-12-12
 - 🚀 正式上線（GitHub Pages），支援雙人線上對戰（Firebase 即時同步）
@@ -62,7 +71,6 @@ Without Firebase configured (see `.env.example`), the app uses a built-in local 
 
 ## 🗺️ 即將推出
 
-- 🤖 單人模式：對戰電腦（AI 對手）
 - 🌐 線上隨機配對
 - 依玩家回饋增加更多棋盤與優化
 
