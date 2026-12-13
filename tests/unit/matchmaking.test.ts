@@ -13,6 +13,7 @@ import {
   type Scheduler,
 } from '../../src/network/matchmaking.service';
 import {RoomService} from '../../src/network/room.service';
+import {resolveUid} from '../../src/network/firebase.transport';
 import {MockTransport} from './mock.transport';
 
 const BUCKET = 'test';
@@ -431,4 +432,22 @@ describe('Player identity', () => {
       expect(result.ok && result.role).toBe(role);
     },
   );
+});
+
+describe('Signed-in identity', () => {
+  const authWith = (uid: string | null) =>
+    ({authStateReady: async () => {}, currentUser: uid ? {uid} : null}) as never;
+  const anonymous = () => vi.fn(async () => ({user: {uid: 'anonymous'}}) as never);
+
+  it('keeps a user who is already signed in', async () => {
+    const signIn = anonymous();
+    expect(await resolveUid(authWith('account-1'), signIn)).toBe('account-1');
+    expect(signIn).not.toHaveBeenCalled();
+  });
+
+  it('signs in anonymously when nobody is signed in', async () => {
+    const signIn = anonymous();
+    expect(await resolveUid(authWith(null), signIn)).toBe('anonymous');
+    expect(signIn).toHaveBeenCalledOnce();
+  });
 });

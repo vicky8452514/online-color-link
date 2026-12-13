@@ -1,6 +1,6 @@
 import {getApp, getApps, initializeApp, type FirebaseApp} from 'firebase/app';
 import {initializeAppCheck, ReCaptchaV3Provider} from 'firebase/app-check';
-import {getAuth, signInAnonymously} from 'firebase/auth';
+import {getAuth, signInAnonymously, type Auth} from 'firebase/auth';
 import {
   get,
   getDatabase,
@@ -122,6 +122,15 @@ function createFirebaseApp(): FirebaseApp {
     });
   }
   return app;
+}
+
+/**
+ * The signed-in user's id, signing in anonymously only when nobody is. `signInAnonymously`
+ * on its own would replace a user who logged in with an account.
+ */
+export async function resolveUid(auth: Auth, signIn = signInAnonymously): Promise<string> {
+  await auth.authStateReady();
+  return (auth.currentUser ?? (await signIn(auth)).user).uid;
 }
 
 class RealtimeQueue implements MatchmakingTransport {
@@ -268,13 +277,16 @@ class RealtimeDatabaseTransport implements TransportAdapter {
     this.matchmaking = new RealtimeQueue(this.db);
   }
 
-  /** Signs in anonymously on first need. A failed attempt is retried on the next call. */
+  /** Asked every time, because the user can change. Concurrent calls share one attempt. */
   public resolvePlayerId(): Promise<string | null> {
-    this.signIn ??= this.signInWithTimeout().catch((error: unknown) => {
-      console.warn('Anonymous sign-in unavailable, using a local player id.', error);
-      this.signIn = null;
-      return null;
-    });
+    this.signIn ??= this.signInWithTimeout()
+      .catch((error: unknown) => {
+        console.warn('Anonymous sign-in unavailable, using a local player id.', error);
+        return null;
+      })
+      .finally(() => {
+        this.signIn = null;
+      });
     return this.signIn;
   }
 
@@ -287,8 +299,7 @@ class RealtimeDatabaseTransport implements TransportAdapter {
       );
     });
     try {
-      const credential = await Promise.race([signInAnonymously(getAuth(this.app)), timeout]);
-      return credential.user.uid;
+      return await Promise.race([resolveUid(getAuth(this.app)), timeout]);
     } finally {
       clearTimeout(timer);
     }
