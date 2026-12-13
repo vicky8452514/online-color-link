@@ -55,6 +55,15 @@ export class MatchmakingService {
     return this.state;
   }
 
+  public isAvailable(): boolean {
+    return NETWORK_CONFIG.matchmakingEnabled && !!this.transport.matchmaking;
+  }
+
+  /** True from the start of a search until it is matched, cancelled or has failed. */
+  public isSearching(): boolean {
+    return this.state === 'searching' || this.state === 'prompt';
+  }
+
   public subscribe(listener: (state: MatchmakingState) => void): () => void {
     this.listeners.add(listener);
     listener(this.state);
@@ -124,10 +133,6 @@ export class MatchmakingService {
       difficulty,
     );
     return result.ok;
-  }
-
-  private isSearching(): boolean {
-    return this.state === 'searching' || this.state === 'prompt';
   }
 
   private setState(state: MatchmakingState): void {
@@ -233,7 +238,7 @@ export class MatchmakingService {
     const created = await this.rooms.createRoom(
       this.playerName,
       NETWORK_CONFIG.matchmakingBoardSelection,
-      {remember: false},
+      {matchmaking: true},
     );
     if (!created.ok) {
       throw new Error(created.error);

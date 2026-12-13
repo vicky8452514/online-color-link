@@ -145,7 +145,8 @@
     "proofDetailDisconnected": "色對 {{label}} 尚未連接兩端點。",
     "proofDetailOverlap": "路徑發生交叉、重疊或經過牆壁／其他端點。",
     "proofDetailDiagonal": "路徑僅允許上下左右正交移動。",
-    "networkError": "連線發生異常，請稍後再試。"
+    "networkError": "連線發生異常，請稍後再試。",
+    "matchmakingFailed": "無法進行隨機配對，請檢查網路連線後再試一次。"
   },
   "boardCategories": {
     "randomAll": {
@@ -185,5 +186,16 @@
       "normal": "普通",
       "hard": "困難"
     }
+  },
+  "matchmaking": {
+    "heading": "隨機配對",
+    "start": "尋找對手",
+    "searching": "配對中…",
+    "elapsed": "已等待 {{seconds}} 秒",
+    "online": "線上：配對中 {{searching}} 人・對戰中 {{playing}} 人",
+    "cancel": "取消配對",
+    "promptQuestion": "還沒找到對手，要改和電腦對戰嗎？",
+    "playComputer": "和電腦對戰",
+    "keepWaiting": "繼續等待"
   }
 }

@@ -74,6 +74,7 @@ export function normalizeRoomState(raw: unknown): RoomState | null {
 
   return {
     roomCode: data.roomCode,
+    ...(data.matchmaking ? {matchmaking: true} : {}),
     createdAt: data.createdAt ?? Date.now(),
     updatedAt: data.updatedAt ?? Date.now(),
     boardSelection: data.boardSelection ?? 'standard',

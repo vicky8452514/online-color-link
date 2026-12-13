@@ -145,7 +145,8 @@
     "proofDetailDisconnected": "Pair {{label}} does not connect both endpoints.",
     "proofDetailOverlap": "Paths cannot overlap, self-intersect, or pass through walls/other endpoints.",
     "proofDetailDiagonal": "Paths must move orthogonally (up, down, left, right).",
-    "networkError": "Network error occurred. Please try again."
+    "networkError": "Network error occurred. Please try again.",
+    "matchmakingFailed": "Random matching is unavailable. Check your connection and try again."
   },
   "boardCategories": {
     "randomAll": {
@@ -185,5 +186,16 @@
       "normal": "Normal",
       "hard": "Hard"
     }
+  },
+  "matchmaking": {
+    "heading": "Random Match",
+    "start": "Find Opponent",
+    "searching": "Finding an opponent…",
+    "elapsed": "Waited {{seconds}} s",
+    "online": "Online: {{searching}} searching · {{playing}} playing",
+    "cancel": "Cancel Search",
+    "promptQuestion": "No opponent yet. Play against the computer instead?",
+    "playComputer": "Play the Computer",
+    "keepWaiting": "Keep Waiting"
   }
 }

@@ -28,7 +28,9 @@ import {
 } from '../core/timer';
 import type {PiecePlacement, ProofPaths, ProofValidationIssue, RoomState} from '../core/types';
 import {onLocaleChange, t, toggleLocale} from '../i18n';
+import type {MatchmakingService} from '../network/matchmaking.service';
 import type {RoomContext, RoomService} from '../network/room.service';
+import type {PresenceCounts} from '../network/transport.interface';
 import {BoardRenderer} from './renderer';
 
 class TabletopAudio {
@@ -139,11 +141,18 @@ export class AppController {
   private timerValueEl: HTMLElement | null = null;
   private timerCriticalEl: HTMLElement | null = null;
   private disconnectBannerEl: HTMLElement | null = null;
+  private searchStartedAt = 0;
+  private searchTicker: ReturnType<typeof setInterval> | null = null;
+  private stopCounts: (() => void) | null = null;
+  private onlineCounts: PresenceCounts | null = null;
+  private searchElapsedEl: HTMLElement | null = null;
+  private searchCountsEl: HTMLElement | null = null;
   private syncDebounceHandle: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private readonly root: HTMLElement,
     private readonly roomService: RoomService,
+    private readonly matchmaking: MatchmakingService,
   ) {
     this.shellEl = document.createElement('div');
     this.shellEl.className = 'app-shell';
@@ -168,6 +177,13 @@ export class AppController {
 
     this.roomService.subscribe((nextContext) => {
       this.handleRoomUpdate(nextContext);
+    });
+
+    this.matchmaking.subscribe((state) => {
+      if (state === 'failed') {
+        this.lobbyError = t('errors.matchmakingFailed');
+      }
+      this.renderAll();
     });
 
     void this.handleInitialUrlOrSession();
@@ -389,9 +405,15 @@ export class AppController {
   private renderAll(): void {
     this.renderTopBar();
 
-    if (!this.context) {
+    const searching = this.matchmaking.isSearching();
+    this.syncSearchFeed(searching);
+    const waiting = this.context?.room.game.phase === 'waiting';
+    if (searching) {
+      this.renderSearching();
+    } else if (!this.context || (waiting && this.context.room.matchmaking)) {
+      // A matchmaking room that is still being closed has nothing to show.
       this.renderLobby();
-    } else if (this.context.room.game.phase === 'waiting') {
+    } else if (waiting) {
       this.renderWaitingRoom(this.context);
     } else {
       this.renderMatch(this.context);
@@ -701,6 +723,24 @@ export class AppController {
       joinPanel.appendChild(resumeBox);
     }
 
+    const matchPanel = document.createElement('section');
+    matchPanel.className = 'panel';
+
+    const matchHeading = document.createElement('h2');
+    matchHeading.className = 'panel-heading';
+    matchHeading.textContent = t('matchmaking.heading');
+
+    const matchBtn = document.createElement('button');
+    matchBtn.type = 'button';
+    matchBtn.className = 'btn btn-primary btn-block';
+    matchBtn.dataset.testid = 'random-match-btn';
+    matchBtn.textContent = t('matchmaking.start');
+    matchBtn.addEventListener('click', () => {
+      this.lobbyError = '';
+      void this.matchmaking.start(this.playerNameInput.trim());
+    });
+    matchPanel.append(matchHeading, matchBtn);
+
     const botPanel = document.createElement('section');
     botPanel.className = 'panel';
     botPanel.appendChild(this.renderBotPicker());
@@ -708,11 +748,121 @@ export class AppController {
     const sideColumn = document.createElement('div');
     sideColumn.className = 'lobby-side';
     sideColumn.appendChild(joinPanel);
+    if (this.matchmaking.isAvailable()) {
+      sideColumn.appendChild(matchPanel);
+    }
     sideColumn.appendChild(botPanel);
 
     grid.appendChild(createPanel);
     grid.appendChild(sideColumn);
     this.mainEl.appendChild(grid);
+  }
+
+  /** Runs the elapsed-time ticker and the online counts only while the search panel is up. */
+  private syncSearchFeed(searching: boolean): void {
+    if (searching === (this.searchTicker !== null)) {
+      return;
+    }
+    if (searching) {
+      this.searchStartedAt = Date.now();
+      this.searchTicker = setInterval(() => this.updateSearchStatus(), 1000);
+      this.stopCounts = this.matchmaking.subscribeCounts((counts) => {
+        this.onlineCounts = counts;
+        this.updateSearchStatus();
+      });
+    } else {
+      clearInterval(this.searchTicker!);
+      this.searchTicker = null;
+      this.stopCounts?.();
+      this.stopCounts = null;
+      this.onlineCounts = null;
+    }
+  }
+
+  private updateSearchStatus(): void {
+    if (this.searchElapsedEl) {
+      const seconds = Math.floor((Date.now() - this.searchStartedAt) / 1000);
+      this.searchElapsedEl.textContent = t('matchmaking.elapsed', {seconds});
+    }
+    if (this.searchCountsEl) {
+      this.searchCountsEl.hidden = !this.onlineCounts;
+      this.searchCountsEl.textContent = this.onlineCounts
+        ? t('matchmaking.online', {...this.onlineCounts})
+        : '';
+    }
+  }
+
+  private renderSearching(): void {
+    this.mainEl.innerHTML = '';
+
+    const card = document.createElement('section');
+    card.className = 'panel waiting-view';
+    card.dataset.testid = 'matchmaking-view';
+
+    const title = document.createElement('h1');
+    title.className = 'panel-heading';
+    title.textContent = t('matchmaking.searching');
+
+    this.searchElapsedEl = document.createElement('div');
+    this.searchElapsedEl.className = 'search-elapsed';
+    this.searchElapsedEl.dataset.testid = 'matchmaking-elapsed';
+
+    this.searchCountsEl = document.createElement('div');
+    this.searchCountsEl.className = 'waiting-meta';
+    this.searchCountsEl.dataset.testid = 'matchmaking-counts';
+
+    card.append(title, this.searchElapsedEl, this.searchCountsEl);
+
+    if (this.matchmaking.getState() === 'prompt') {
+      const question = document.createElement('p');
+      question.className = 'search-prompt';
+      question.textContent = t('matchmaking.promptQuestion');
+
+      const actions = document.createElement('div');
+      actions.className = 'waiting-actions';
+
+      const playBtn = document.createElement('button');
+      playBtn.type = 'button';
+      playBtn.className = 'btn btn-primary';
+      playBtn.dataset.testid = 'matchmaking-play-bot';
+      playBtn.textContent = t('matchmaking.playComputer');
+      playBtn.addEventListener('click', () => {
+        void this.handlePlayComputerInstead();
+      });
+
+      const waitBtn = document.createElement('button');
+      waitBtn.type = 'button';
+      waitBtn.className = 'btn';
+      waitBtn.dataset.testid = 'matchmaking-keep-waiting';
+      waitBtn.textContent = t('matchmaking.keepWaiting');
+      waitBtn.addEventListener('click', () => this.matchmaking.keepWaiting());
+
+      actions.append(playBtn, waitBtn);
+      card.append(question, actions);
+    }
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'btn btn-ghost';
+    cancelBtn.dataset.testid = 'matchmaking-cancel';
+    cancelBtn.textContent = t('matchmaking.cancel');
+    cancelBtn.addEventListener('click', () => {
+      void this.matchmaking.cancel();
+    });
+
+    card.appendChild(cancelBtn);
+    this.mainEl.appendChild(card);
+    this.updateSearchStatus();
+  }
+
+  private async handlePlayComputerInstead(): Promise<void> {
+    const started = await this.matchmaking
+      .playComputer('', this.selectedDifficulty)
+      .catch(() => false);
+    if (!started) {
+      this.lobbyError = t('errors.networkError');
+      this.renderAll();
+    }
   }
 
   /** Display name for a seat: the computer's level, the chosen nickname, or a default. */

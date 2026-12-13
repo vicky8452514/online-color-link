@@ -107,6 +107,8 @@ export interface RoomState {
   readonly rematchVotes: RematchVotesState;
   /** Present only in single-player rooms, which live on this device and never go online. */
   readonly bot?: BotSeat;
+  /** Opened by random matchmaking: no code to share, shown as a search while waiting. */
+  readonly matchmaking?: boolean;
 }
 
 export type ProofIssueCode =

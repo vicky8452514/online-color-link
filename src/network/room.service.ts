@@ -171,7 +171,8 @@ export class RoomService {
   public async createRoom(
     hostName: string,
     boardSelection: string,
-    options: {readonly remember?: boolean} = {},
+    /** A matchmaking room is only saved for reconnects once `rememberSession` is called. */
+    options: {readonly matchmaking?: boolean} = {},
   ): Promise<{readonly ok: true; readonly room: RoomState} | {readonly ok: false; readonly error: string}> {
     this.detachRoom();
     // Resolved first so that sign-in completes before any database access.
@@ -201,6 +202,7 @@ export class RoomService {
     const startingPlayer = selectRandomStartingPlayer(this.rng);
     const room: RoomState = {
       roomCode,
+      ...(options.matchmaking ? {matchmaking: true} : {}),
       createdAt: now,
       updatedAt: now,
       boardSelection,
@@ -216,7 +218,7 @@ export class RoomService {
     };
 
     await this.transport.setRoom(roomCode, room);
-    await this.attachToRoom(room, 'host', playerId, hostSlot.name, options.remember);
+    await this.attachToRoom(room, 'host', playerId, hostSlot.name, !options.matchmaking);
     return {ok: true, room};
   }
 
