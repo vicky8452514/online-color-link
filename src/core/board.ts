@@ -84,7 +84,7 @@ export function canPlaceEndpoint(state: GameState, coord: Coord): boolean {
   return cell !== null && cell.kind === 'empty';
 }
 
-export function getProofTargets(state: GameState): ProofTarget[] {
+export function getProofTargets(state: Pick<GameState, 'pieces'>): ProofTarget[] {
   const grouped = new Map<string, BoardPiece[]>();
   for (const piece of state.pieces) {
     const list = grouped.get(piece.colorId) ?? [];
