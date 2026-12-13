@@ -8,6 +8,12 @@ A two-player online color-linking puzzle game, with a single-player mode against
 
 ## 📢 Changelog
 
+### 2026-12-14
+- 🌐 Online random matchmaking: find an opponent with one click
+- ✨ After 60 seconds without one, choose to play the computer or keep waiting
+- ✨ Pick a board category when enough players are online
+- ✨ Leaving a matchmaking game ends it right away
+
 ### 2026-12-13
 - 🤖 Single-player mode: play the computer at Easy, Normal or Hard
 - ✨ The computer only plays moves it can prove, calls "impossible" on unsolvable boards and draws its own proof when challenged
@@ -26,7 +32,6 @@ A two-player online color-linking puzzle game, with a single-player mode against
 
 ## 🗺️ Coming Soon
 
-- 🌐 Online random matchmaking
 - More boards and polish based on player feedback
 
 ## Run locally
@@ -53,6 +58,12 @@ Without Firebase configured (see `.env.example`), the app uses a built-in local 
 
 ## 📢 更新紀錄
 
+### 2026-12-14
+- 🌐 線上隨機配對：一鍵尋找對手
+- ✨ 等待 60 秒仍沒有對手時，可選擇改打電腦或繼續等待
+- ✨ 上線人數夠多時，可選擇棋盤類別
+- ✨ 離開配對對局時，該局立即結束
+
 ### 2026-12-13
 - 🤖 單人模式：與電腦對戰，可選簡單、普通、困難三種難度
 - ✨ 電腦只下能證明有解的棋，遇到無解盤面會宣告無解，被宣告時也會自己畫出證明
@@ -71,7 +82,6 @@ Without Firebase configured (see `.env.example`), the app uses a built-in local 
 
 ## 🗺️ 即將推出
 
-- 🌐 線上隨機配對
 - 依玩家回饋增加更多棋盤與優化
 
 ## 本機執行
