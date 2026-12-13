@@ -1,42 +1,42 @@
 :root {
-  /* Brand palette: mint #91D9B2, lime #D8ED68, glacier #A9E4E8, milk #F8F5E7 */
-  --palette-mint: #91d9b2;
-  --palette-lime: #d8ed68;
-  --palette-glacier: #a9e4e8;
-  --palette-milk: #f8f5e7;
+  /* Brand palette: sky #69C8F2, lemon #F6E65B, cloud #FFF5DF, sea #A8DFF0 */
+  --palette-sky: #69c8f2;
+  --palette-lemon: #f6e86b;
+  --palette-sea: #a8dff0;
+  --palette-cloud: #fff5df;
 
-  /* 60% Dominant Canvas (milk white) */
-  --bg-canvas: #f8f5e7;
-  --bg-board: #a9e4e8;
+  /* 60% Dominant Canvas (cloud white) */
+  --bg-canvas: #efebe2;
+  --bg-board: #c1eefc;
 
-  /* 30% Structural Surfaces & Hairlines (mint / glacier tints) */
-  --bg-surface: #e3f4ea;
-  --bg-surface-hover: #d3eddf;
-  --bg-cell: #fdfbf2;
-  --bg-cell-hover: #e4f6f7;
-  --cell-wall: #6fa9a8;
-  --cell-wall-stripe: #5b9594;
-  --border-subtle: #b7d9cc;
-  --border-strong: #6fa9a8;
-  --text-primary: #12403c;
-  --text-secondary: #2e5a55;
-  --text-muted: #4a6b66;
+  /* 30% Structural Surfaces & Hairlines (sky / sea blue tints) */
+  --bg-surface: #ade5ff;
+  --bg-surface-hover: #c8e8f3;
+  --bg-cell: #fffaee;
+  --bg-cell-hover: #e0f3fa;
+  --cell-wall: #7ac0da;
+  --cell-wall-stripe: #6ebbc7;
+  --border-subtle: #9fd0e2;
+  --border-strong: #5fa6c0;
+  --text-primary: #0f3347;
+  --text-secondary: #25506a;
+  --text-muted: #44667b;
 
-  /* 10% High-Intent Accents (mint primary, lime challenge) */
-  --accent-primary: #91d9b2;
-  --accent-primary-hover: #7acfa1;
-  --accent-primary-ink: #0f3b33;
-  --accent-text: #1b6b5f;
-  --accent-challenge: #91d9b2;
-  --accent-challenge-hover: #67da9a;
-  --accent-challenge-ink: #2b3a05;
+  /* 10% High-Intent Accents (sky primary, lemon challenge) */
+  --accent-primary: #69c8f2;
+  --accent-primary-hover: #4fbbec;
+  --accent-primary-ink: #082c40;
+  --accent-text: #0b5f87;
+  --accent-challenge: #fae955;
+  --accent-challenge-hover: #f7e85d;
+  --accent-challenge-ink: #3a3203;
   --accent-danger: #b42318;
   --accent-danger-soft: rgba(180, 35, 24, 0.12);
   --accent-success: #167050;
   --accent-success-soft: rgba(22, 112, 80, 0.14);
-  --backdrop-scrim: rgba(18, 64, 60, 0.55);
-  --focus-ring: #1b6b5f;
-  --shadow-token: rgba(18, 64, 60, 0.35);
+  --backdrop-scrim: rgba(126, 177, 205, 0.486);
+  --focus-ring: #0b5f87;
+  --shadow-token: rgba(15, 51, 71, 0.35);
 
   /* 14 High-Contrast Distinct Player Pair Colors + Adaptive Ink */
   --color-pair-1: #eccfcf;
@@ -69,9 +69,9 @@
   --color-pair-14-ink: #0f172a;
 
   /* Fixed Pre-Placed X / Y Anchor Colors */
-  --color-fixed-x: #a9e4e8;
+  --color-fixed-x: #a8dff0;
   --color-fixed-x-ink: #1c1917;
-  --color-fixed-y: #d8ed68;
+  --color-fixed-y: #f8ee98;
   --color-fixed-y-ink: #1c1917;
 
   /* Typography */
@@ -544,7 +544,7 @@ input:focus-visible {
   padding: 0.75rem 1rem;
   border-radius: var(--radius-inner);
   border: 1px solid var(--accent-challenge);
-  background-color: rgba(216, 237, 104, 0.45);
+  background-color: rgba(246, 230, 91, 0.45);
   color: var(--text-primary);
   font-size: 0.875rem;
   font-weight: 600;
