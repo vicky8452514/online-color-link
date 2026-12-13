@@ -73,7 +73,7 @@ function createSearchGrid(board: SolverBoard): SearchGrid {
 }
 
 /** Small deterministic generator so randomised attempts are reproducible. */
-function mulberry32(seed: number): () => number {
+export function createSeededRandom(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;
@@ -480,7 +480,7 @@ export function solveProof(board: SolverBoard, options: SolveOptions = {}): Solv
         rest,
         minLength,
         quickBudget,
-        attempt === 0 ? null : mulberry32(seed + attempt),
+        attempt === 0 ? null : createSeededRandom(seed + attempt),
         now,
         deadline,
         config.deadlineCheckInterval,
@@ -496,7 +496,7 @@ export function solveProof(board: SolverBoard, options: SolveOptions = {}): Solv
 
   const passes: {readonly limit: number; readonly rng: (() => number) | null}[] = [];
   for (let attempt = 0; attempt < attempts; attempt += 1) {
-    passes.push({limit: quickBudget, rng: mulberry32(seed + attempt)});
+    passes.push({limit: quickBudget, rng: createSeededRandom(seed + attempt)});
   }
   passes.push({limit: options.nodeBudget ?? config.nodeBudget, rng: null});
 

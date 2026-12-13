@@ -1,12 +1,14 @@
 import {AI_CONFIG} from '../config/ai.config';
 import type {
+  BotAction,
   BotEngine,
   BotReply,
   BotRequest,
   BotRequestEnvelope,
   BotResponseEnvelope,
+  DecideRequest,
 } from '../core/ai/ai.interface';
-import {handleBotRequest, timeoutReply} from '../core/ai/bot';
+import {botTimeLimitMs, handleBotRequest, timeoutReply} from '../core/ai/bot';
 import type {SolveResult, SolverBoard} from '../core/ai/solver';
 import type {ProofPaths} from '../core/types';
 
@@ -75,7 +77,13 @@ export class WorkerBotEngine implements BotEngine {
     hint?: ProofPaths,
   ): Promise<SolveResult> {
     const reply = await this.run({kind: 'solve', board, timeLimitMs, hint});
-    return reply.result;
+    return reply.kind === 'solve' ? reply.result : {status: 'unknown', nodes: 0};
+  }
+
+  public async decide(request: Omit<DecideRequest, 'kind' | 'timeLimitMs'>): Promise<BotAction> {
+    const timeLimitMs = botTimeLimitMs(request.state, request.role, request.difficulty);
+    const reply = await this.run({...request, kind: 'decide', timeLimitMs});
+    return reply.kind === 'decide' ? reply.action : {type: 'wait'};
   }
 
   public dispose(): void {
