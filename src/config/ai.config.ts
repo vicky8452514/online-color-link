@@ -11,8 +11,14 @@ export interface SolverConfig {
   readonly deadlineCheckInterval: number;
 }
 
+export interface WorkerConfig {
+  /** Extra wait past a request's own time limit before the worker is treated as stuck. */
+  readonly hardTimeoutGraceMs: number;
+}
+
 export interface AiConfig {
   readonly solver: SolverConfig;
+  readonly worker: WorkerConfig;
 }
 
 export const AI_CONFIG: AiConfig = {
@@ -22,5 +28,8 @@ export const AI_CONFIG: AiConfig = {
     quickNodeBudget: 4_000,
     hintAttempts: 2,
     deadlineCheckInterval: 1_024,
+  },
+  worker: {
+    hardTimeoutGraceMs: 3_000,
   },
 };
