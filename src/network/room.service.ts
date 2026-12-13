@@ -171,6 +171,7 @@ export class RoomService {
   public async createRoom(
     hostName: string,
     boardSelection: string,
+    options: {readonly remember?: boolean} = {},
   ): Promise<{readonly ok: true; readonly room: RoomState} | {readonly ok: false; readonly error: string}> {
     this.detachRoom();
     // Resolved first so that sign-in completes before any database access.
@@ -215,7 +216,7 @@ export class RoomService {
     };
 
     await this.transport.setRoom(roomCode, room);
-    await this.attachToRoom(room, 'host', playerId, hostSlot.name);
+    await this.attachToRoom(room, 'host', playerId, hostSlot.name, options.remember);
     return {ok: true, room};
   }
 
@@ -381,6 +382,22 @@ export class RoomService {
     return true;
   }
 
+  /** Saves the current room for reconnects and shows it in the address bar. */
+  public rememberSession(): void {
+    const ctx = this.getContext();
+    if (!ctx) {
+      return;
+    }
+    const {roomCode, players} = ctx.room;
+    this.saveSession({
+      roomCode,
+      playerId: ctx.playerId,
+      role: ctx.role,
+      name: players[ctx.role]?.name ?? '',
+    });
+    this.updateBrowserUrl(roomCode);
+  }
+
   private async attachToRoom(
     initialRoom: RoomState,
     role: PlayerRole,
@@ -401,6 +418,10 @@ export class RoomService {
         name,
       });
       this.updateBrowserUrl(initialRoom.roomCode);
+    } else {
+      // An earlier room's session must not be resumed in place of this one.
+      this.saveSession(null);
+      this.updateBrowserUrl(null);
     }
 
     this.unsubscribeRoom = this.transport.subscribeRoom(initialRoom.roomCode, (snapshot) => {

@@ -1,3 +1,5 @@
+import {RANDOM_BOARD_ID} from './boards.config';
+
 export interface FirebasePublicConfig {
   readonly apiKey: string;
   readonly authDomain: string;
@@ -20,6 +22,14 @@ export interface NetworkConfig {
   readonly ticketStaleMs: number;
   /** Client-side gap between queue writes; must exceed the gap the database rules require. */
   readonly queueWriteGapMs: number;
+  readonly ticketRefreshMs: number;
+  /** How long a claimed ticket waits for the claimer to join before it is offered again. */
+  readonly claimTimeoutMs: number;
+  readonly claimAttempts: number;
+  /** Searching time before the player is asked whether to play the computer instead. */
+  readonly matchPromptMs: number;
+  readonly queueBucket: string;
+  readonly matchmakingBoardSelection: string;
   readonly reconnectGraceSeconds: number;
   readonly heartbeatIntervalMs: number;
   readonly authTimeoutMs: number;
@@ -53,6 +63,12 @@ export const NETWORK_CONFIG: NetworkConfig = {
   limitPathPrefix: 'color-link-limits',
   ticketStaleMs: 15000,
   queueWriteGapMs: 3500,
+  ticketRefreshMs: 5000,
+  claimTimeoutMs: 10000,
+  claimAttempts: 3,
+  matchPromptMs: 60000,
+  queueBucket: 'random',
+  matchmakingBoardSelection: RANDOM_BOARD_ID,
   reconnectGraceSeconds: 45,
   heartbeatIntervalMs: 5000,
   authTimeoutMs: 5000,
