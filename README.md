@@ -13,6 +13,7 @@ A two-player online color-linking puzzle game, with a single-player mode against
 - ✨ After 60 seconds without one, choose to play the computer or keep waiting
 - ✨ Pick a board category when enough players are online
 - ✨ Leaving a matchmaking game ends it right away
+- 🎨 English is now the default language; switch to Chinese any time
 
 ### 2026-12-13
 - 🤖 Single-player mode: play the computer at Easy, Normal or Hard
@@ -32,6 +33,7 @@ A two-player online color-linking puzzle game, with a single-player mode against
 
 ## 🗺️ Coming Soon
 
+- 🏆 Match records and leaderboard, with optional Google or Facebook sign-in (you can still play anonymously)
 - More boards and polish based on player feedback
 
 ## Run locally
@@ -63,6 +65,7 @@ Without Firebase configured (see `.env.example`), the app uses a built-in local 
 - ✨ 等待 60 秒仍沒有對手時，可選擇改打電腦或繼續等待
 - ✨ 上線人數夠多時，可選擇棋盤類別
 - ✨ 離開配對對局時，該局立即結束
+- 🎨 預設語言改為英文，可隨時切換中文
 
 ### 2026-12-13
 - 🤖 單人模式：與電腦對戰，可選簡單、普通、困難三種難度
@@ -82,6 +85,7 @@ Without Firebase configured (see `.env.example`), the app uses a built-in local 
 
 ## 🗺️ 即將推出
 
+- 🏆 戰績與排行榜（可選擇用 Google 或 Facebook 登入，不登入仍可遊玩）
 - 依玩家回饋增加更多棋盤與優化
 
 ## 本機執行
