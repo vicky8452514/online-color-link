@@ -12,5 +12,7 @@ export interface TransportAdapter {
   deleteRoom(roomCode: string): Promise<void>;
   subscribeRoom(roomCode: string, listener: RoomSnapshotListener): () => void;
   registerPresence(roomCode: string, role: PlayerRole, playerId: string): Promise<() => void>;
+  /** Present when the transport can host a single-player room (`room.bot` set) on this device. */
+  hostBotRoom?(room: RoomState): Promise<void>;
   dispose?: () => void;
 }

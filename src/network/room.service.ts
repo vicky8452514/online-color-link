@@ -16,6 +16,7 @@ import {
   submitProof,
   updateProofPaths,
 } from '../core/rules';
+import type {BotDifficulty} from '../core/ai/ai.interface';
 import type {
   PiecePlacement,
   PlayerRole,
@@ -212,6 +213,52 @@ export class RoomService {
     return {ok: true, room};
   }
 
+  /**
+   * Starts a single-player game against the computer. The room stays on this device: it is
+   * not saved for reconnects and does not appear in the address bar, so a reload ends it.
+   */
+  public async createBotRoom(
+    hostName: string,
+    botName: string,
+    boardSelection: string,
+    difficulty: BotDifficulty,
+  ): Promise<{readonly ok: true; readonly room: RoomState} | {readonly ok: false; readonly error: string}> {
+    if (!this.transport.hostBotRoom) {
+      return {ok: false, error: 'bot_unavailable'};
+    }
+    this.detachRoom();
+    this.saveSession(null);
+    this.updateBrowserUrl(null);
+    const now = this.nowProvider();
+    const playerId = generatePlayerId();
+    const seat = (role: PlayerRole, id: string, name: string): PlayerSlotState => ({
+      id,
+      role,
+      name,
+      connected: true,
+      lastSeenAt: now,
+      disconnectedAt: null,
+      left: false,
+    });
+    const preset = selectBoardPreset(boardSelection);
+    const room: RoomState = {
+      roomCode: generateId(GAME_CONFIG.roomCodeLength, GAME_CONFIG.roomCodeAlphabet),
+      createdAt: now,
+      updatedAt: now,
+      boardSelection,
+      players: {
+        host: seat('host', playerId, hostName.trim()),
+        guest: seat('guest', `bot_${difficulty}`, botName),
+      },
+      game: createInitialGameState(preset, selectRandomStartingPlayer(this.rng), now, true),
+      rematchVotes: {host: 'pending', guest: 'pending'},
+      bot: {role: 'guest', difficulty},
+    };
+    await this.transport.hostBotRoom(room);
+    await this.attachToRoom(room, 'host', playerId, hostName.trim(), false);
+    return {ok: true, room};
+  }
+
   public async joinRoom(
     rawCode: string,
     playerName: string,
@@ -328,19 +375,22 @@ export class RoomService {
     role: PlayerRole,
     playerId: string,
     name: string,
+    rememberSession = true,
   ): Promise<void> {
     this.detachRoom();
     this.activeRoom = initialRoom;
     this.activeRole = role;
     this.activePlayerId = playerId;
 
-    this.saveSession({
-      roomCode: initialRoom.roomCode,
-      playerId,
-      role,
-      name,
-    });
-    this.updateBrowserUrl(initialRoom.roomCode);
+    if (rememberSession) {
+      this.saveSession({
+        roomCode: initialRoom.roomCode,
+        playerId,
+        role,
+        name,
+      });
+      this.updateBrowserUrl(initialRoom.roomCode);
+    }
 
     this.unsubscribeRoom = this.transport.subscribeRoom(initialRoom.roomCode, (snapshot) => {
       if (!snapshot) {

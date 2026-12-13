@@ -1,3 +1,5 @@
+import type {BotDifficulty} from './ai/ai.interface';
+
 export type PlayerRole = 'host' | 'guest';
 
 export type GamePhase = 'waiting' | 'placement' | 'proof' | 'finished';
@@ -89,6 +91,12 @@ export interface RematchVotesState {
   readonly guest: RematchVote;
 }
 
+/** The seat the computer plays in a single-player room, and how strongly it plays. */
+export interface BotSeat {
+  readonly role: PlayerRole;
+  readonly difficulty: BotDifficulty;
+}
+
 export interface RoomState {
   readonly roomCode: string;
   readonly createdAt: number;
@@ -97,6 +105,8 @@ export interface RoomState {
   readonly players: RoomPlayersState;
   readonly game: GameState;
   readonly rematchVotes: RematchVotesState;
+  /** Present only in single-player rooms, which live on this device and never go online. */
+  readonly bot?: BotSeat;
 }
 
 export type ProofIssueCode =
