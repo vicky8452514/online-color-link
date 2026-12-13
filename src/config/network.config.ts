@@ -30,7 +30,10 @@ export interface NetworkConfig {
   readonly claimAttempts: number;
   /** Searching time before the player is asked whether to play the computer instead. */
   readonly matchPromptMs: number;
+  /** Bucket for players without a category preference; categories use their own id. */
   readonly queueBucket: string;
+  /** Online players needed before a board category can be chosen. */
+  readonly categoryChoiceThreshold: number;
   readonly matchmakingBoardSelection: string;
   readonly reconnectGraceSeconds: number;
   readonly heartbeatIntervalMs: number;
@@ -71,7 +74,8 @@ export const NETWORK_CONFIG: NetworkConfig = {
   claimTimeoutMs: 10000,
   claimAttempts: 3,
   matchPromptMs: 60000,
-  queueBucket: 'random',
+  queueBucket: 'any',
+  categoryChoiceThreshold: 10,
   matchmakingBoardSelection: RANDOM_BOARD_ID,
   reconnectGraceSeconds: 45,
   heartbeatIntervalMs: 5000,

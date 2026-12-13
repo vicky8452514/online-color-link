@@ -7,7 +7,9 @@ if (process.env.PLAYWRIGHT_CHROMIUM_PATH) {
 
 // Kept in step with NETWORK_CONFIG; the specs talk to the local relay directly.
 const RELAY = `${BASE_URL}/__color_link_relay`;
-const QUEUE_KEY = 'color-link-queue/random';
+const QUEUE_KEY = 'color-link-queue/any';
+const CATEGORY_QUEUE_KEY = 'color-link-queue/citadel';
+const ONLINE_THRESHOLD = 10;
 const PRESENCE_KEY = 'color-link-presence';
 const PROMPT_AFTER_MS = 61_000;
 
@@ -40,6 +42,7 @@ test.describe('Random matchmaking', () => {
 
   test.beforeEach(async ({request}) => {
     await request.delete(`${RELAY}?key=${QUEUE_KEY}`);
+    await request.delete(`${RELAY}?key=${CATEGORY_QUEUE_KEY}`);
     await request.delete(`${RELAY}?key=${PRESENCE_KEY}`);
   });
 
@@ -84,6 +87,30 @@ test.describe('Random matchmaking', () => {
     await expect(page.getByTestId('matchmaking-view')).toHaveCount(0);
     expect(page.url()).not.toContain('room=');
     await expect.poll(() => queuedRoom(page)).toBeUndefined();
+
+    await page.context().close();
+  });
+
+  test('offers board categories only when enough players are online', async ({browser}) => {
+    const page = await openPlayer(browser);
+    await findOpponent(page);
+    await expect(page.getByTestId('matchmaking-counts')).toBeVisible();
+    const picker = page.getByTestId('matchmaking-category');
+    await expect(picker).toHaveCount(0);
+
+    const others = Object.fromEntries(
+      Array.from({length: ONLINE_THRESHOLD}, (_, i) => [`other-${i}`, {state: 'playing'}]),
+    );
+    await page.request.put(`${RELAY}?key=${PRESENCE_KEY}`, {data: {value: others}});
+    await expect(picker).toBeVisible();
+
+    await picker.selectOption('citadel');
+    await expect
+      .poll(() => relayValue(page, CATEGORY_QUEUE_KEY))
+      .toBeTruthy();
+    await expect.poll(() => queuedRoom(page)).toBeUndefined();
+    await page.getByTestId('matchmaking-cancel').click();
+    await expect.poll(() => relayValue(page, CATEGORY_QUEUE_KEY)).toBeNull();
 
     await page.context().close();
   });

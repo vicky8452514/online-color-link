@@ -1,7 +1,17 @@
 import {describe, expect, it, vi} from 'vitest';
+import {
+  BOARD_CATEGORIES,
+  getCategoryPresets,
+  selectBoardPreset,
+} from '../../src/config/boards.config';
 import {NETWORK_CONFIG} from '../../src/config/network.config';
 import type {PlayerRole} from '../../src/core/types';
-import {MatchmakingService, type Scheduler} from '../../src/network/matchmaking.service';
+import {
+  ANY_CATEGORY_ID,
+  MatchmakingService,
+  resolveCategory,
+  type Scheduler,
+} from '../../src/network/matchmaking.service';
 import {RoomService} from '../../src/network/room.service';
 import {MockTransport} from './mock.transport';
 
@@ -92,6 +102,87 @@ function lobby() {
 }
 
 const BUCKET_NAME = NETWORK_CONFIG.queueBucket;
+
+/** Fills the presence list so that `total` entries are online before the searcher joins. */
+async function fillLobby(queue: MockTransport['matchmaking'], total: number) {
+  for (let i = 0; i < total; i += 1) {
+    await queue.setPresence(`other-${i}`, i % 2 ? 'searching' : 'playing');
+  }
+}
+
+describe('Board category choice', () => {
+  it('maps the default to the shared bucket and each category to its own', () => {
+    expect(resolveCategory(ANY_CATEGORY_ID)).toEqual({
+      bucket: NETWORK_CONFIG.queueBucket,
+      boardSelection: NETWORK_CONFIG.matchmakingBoardSelection,
+    });
+    const buckets = BOARD_CATEGORIES.map((c) => resolveCategory(c.id).bucket);
+    expect(new Set(buckets).size).toBe(BOARD_CATEGORIES.length);
+    for (const category of BOARD_CATEGORIES.filter((c) => c.id !== ANY_CATEGORY_ID)) {
+      const preset = selectBoardPreset(resolveCategory(category.id).boardSelection, () => 0.99);
+      expect(getCategoryPresets(category).map((p) => p.id)).toContain(preset.id);
+    }
+  });
+
+  it('opens only at the threshold and then searches in the chosen bucket', async () => {
+    const {queue, player} = lobby();
+    const searcher = player();
+    await searcher.matchmaking.start('Searcher');
+    searcher.matchmaking.subscribeCounts(() => {});
+    await fillLobby(queue, NETWORK_CONFIG.categoryChoiceThreshold - 2);
+    await settle();
+    expect(searcher.matchmaking.isCategoryChoiceOpen()).toBe(false);
+    await searcher.matchmaking.chooseCategory('citadel');
+    expect(searcher.matchmaking.getCategory()).toBe(ANY_CATEGORY_ID);
+
+    await queue.setPresence('one-more', 'playing');
+    expect(searcher.matchmaking.isCategoryChoiceOpen()).toBe(true);
+    await searcher.matchmaking.chooseCategory('citadel');
+    await settle();
+    expect([...queue.tickets.keys()]).toEqual(['citadel']);
+    expect(searcher.rooms.getContext()?.room.game.boardId).toMatch(/^citadel/);
+    expect(queue.presence.size).toBe(NETWORK_CONFIG.categoryChoiceThreshold);
+
+    // Falling below the threshold returns the search to the shared bucket.
+    await queue.setPresence('one-more', null);
+    await settle();
+    expect(searcher.matchmaking.getCategory()).toBe(ANY_CATEGORY_ID);
+    expect([...queue.tickets.keys()]).toEqual([NETWORK_CONFIG.queueBucket]);
+  });
+
+  it('pairs players of the same category only, and cleans up after a cancelled change', async () => {
+    const {queue, player} = lobby();
+    await fillLobby(queue, NETWORK_CONFIG.categoryChoiceThreshold);
+    const [first, second] = [player(), player()];
+    for (const each of [first, second]) {
+      each.matchmaking.subscribeCounts(() => {});
+    }
+    await first.matchmaking.start('First');
+    await settle();
+    await first.matchmaking.chooseCategory('citadel');
+    await second.matchmaking.start('Second');
+    await settle();
+    expect(second.matchmaking.getState()).toBe('searching');
+
+    await second.matchmaking.chooseCategory('citadel');
+    await settle();
+    expect(first.matchmaking.getState()).toBe('matched');
+    expect(second.matchmaking.getState()).toBe('matched');
+    expect(queue.tickets.size).toBe(0);
+
+    const third = player();
+    third.matchmaking.subscribeCounts(() => {});
+    await third.matchmaking.start('Third');
+    await settle();
+    const changing = third.matchmaking.chooseCategory('citadel');
+    await third.matchmaking.cancel();
+    await changing;
+    await settle();
+    expect(third.rooms.getContext()).toBeNull();
+    expect(queue.tickets.size).toBe(0);
+    expect(queue.presence.size).toBe(NETWORK_CONFIG.categoryChoiceThreshold + 2);
+  });
+});
 
 describe('Matchmaking service', () => {
   it('pairs two searching players into one room', async () => {
@@ -209,6 +300,16 @@ describe('Matchmaking service', () => {
     expect(waiter.rooms.getContext()).toBeNull();
     expect(queue.tickets.size).toBe(0);
     expect(queue.presence.size).toBe(0);
+  });
+
+  it('never touches presence before it has a player id', async () => {
+    const {queue, player} = lobby();
+    const setPresence = vi.spyOn(queue, 'setPresence');
+    const waiter = player();
+    const searching = waiter.matchmaking.start('Waiter');
+    await waiter.matchmaking.cancel();
+    await searching;
+    expect(setPresence).not.toHaveBeenCalled();
   });
 
   it('asks after the waiting time and can keep waiting repeatedly', async () => {

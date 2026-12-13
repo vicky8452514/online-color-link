@@ -147,6 +147,7 @@ export class AppController {
   private onlineCounts: PresenceCounts | null = null;
   private searchElapsedEl: HTMLElement | null = null;
   private searchCountsEl: HTMLElement | null = null;
+  private categoryPickerShown = false;
   private syncDebounceHandle: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
@@ -768,7 +769,11 @@ export class AppController {
       this.searchTicker = setInterval(() => this.updateSearchStatus(), 1000);
       this.stopCounts = this.matchmaking.subscribeCounts((counts) => {
         this.onlineCounts = counts;
-        this.updateSearchStatus();
+        if (this.matchmaking.isCategoryChoiceOpen() !== this.categoryPickerShown) {
+          this.renderAll();
+        } else {
+          this.updateSearchStatus();
+        }
       });
     } else {
       clearInterval(this.searchTicker!);
@@ -813,6 +818,11 @@ export class AppController {
 
     card.append(title, this.searchElapsedEl, this.searchCountsEl);
 
+    this.categoryPickerShown = this.matchmaking.isCategoryChoiceOpen();
+    if (this.categoryPickerShown) {
+      card.appendChild(this.renderCategoryPicker());
+    }
+
     if (this.matchmaking.getState() === 'prompt') {
       const question = document.createElement('p');
       question.className = 'search-prompt';
@@ -853,6 +863,39 @@ export class AppController {
     card.appendChild(cancelBtn);
     this.mainEl.appendChild(card);
     this.updateSearchStatus();
+  }
+
+  /** Narrows the search to opponents who want the same board category. */
+  private renderCategoryPicker(): HTMLElement {
+    const group = document.createElement('div');
+    group.className = 'field-group';
+
+    const label = document.createElement('label');
+    label.className = 'field-label';
+    label.htmlFor = 'matchmaking-category';
+    label.textContent = t('matchmaking.categoryLabel');
+
+    const select = document.createElement('select');
+    select.id = 'matchmaking-category';
+    select.className = 'input-field select-field';
+    select.dataset.testid = 'matchmaking-category';
+    for (const category of BOARD_CATEGORIES) {
+      const option = document.createElement('option');
+      option.value = category.id;
+      option.textContent = t(category.nameKey);
+      select.appendChild(option);
+    }
+    select.value = this.matchmaking.getCategory();
+    select.addEventListener('change', () => {
+      void this.matchmaking.chooseCategory(select.value);
+    });
+
+    const hint = document.createElement('div');
+    hint.className = 'waiting-meta';
+    hint.textContent = t('matchmaking.categoryHint');
+
+    group.append(label, select, hint);
+    return group;
   }
 
   private async handlePlayComputerInstead(): Promise<void> {

@@ -196,6 +196,8 @@
     "cancel": "取消配對",
     "promptQuestion": "還沒找到對手，要改和電腦對戰嗎？",
     "playComputer": "和電腦對戰",
-    "keepWaiting": "繼續等待"
+    "keepWaiting": "繼續等待",
+    "categoryLabel": "棋盤類別",
+    "categoryHint": "指定類別後，只會配到選同一類別的玩家；盤面在類別內隨機。"
   }
 }

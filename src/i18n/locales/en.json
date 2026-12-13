@@ -196,6 +196,8 @@
     "cancel": "Cancel Search",
     "promptQuestion": "No opponent yet. Play against the computer instead?",
     "playComputer": "Play the Computer",
-    "keepWaiting": "Keep Waiting"
+    "keepWaiting": "Keep Waiting",
+    "categoryLabel": "Board Category",
+    "categoryHint": "With a category set, you only meet players who chose it. The board is random within it."
   }
 }

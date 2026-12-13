@@ -1,3 +1,4 @@
+import {BOARD_CATEGORIES, getCategoryPresets} from '../config/boards.config';
 import {NETWORK_CONFIG} from '../config/network.config';
 import type {BotDifficulty} from '../core/ai/ai.interface';
 import type {RoomState} from '../core/types';
@@ -24,6 +25,28 @@ const REAL_SCHEDULER: Scheduler = {
   clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
 };
 
+/** The category that expresses no preference: the only one without a preset prefix. */
+export const ANY_CATEGORY_ID = BOARD_CATEGORIES.find((c) => c.presetPrefix === null)!.id;
+
+/** Queue bucket and board selection behind a category choice. */
+export function resolveCategory(categoryId: string): {
+  readonly bucket: string;
+  readonly boardSelection: string;
+} {
+  const category = BOARD_CATEGORIES.find((c) => c.id === categoryId);
+  if (!category || category.id === ANY_CATEGORY_ID) {
+    return {
+      bucket: NETWORK_CONFIG.queueBucket,
+      boardSelection: NETWORK_CONFIG.matchmakingBoardSelection,
+    };
+  }
+  return {
+    bucket: category.id,
+    // A category without a random option holds a single board.
+    boardSelection: category.randomOption?.id ?? getCategoryPresets(category)[0].id,
+  };
+}
+
 /**
  * Pairs two players who did not exchange a room code: claim the waiting player's ticket, or
  * open a room and wait with a ticket of one's own.
@@ -39,6 +62,10 @@ export class MatchmakingService {
   private fallbackId = '';
   /** Room code of this player's waiting room, while there is one. */
   private waitingCode: string | null = null;
+  /** Bucket holding the ticket of the waiting room. */
+  private waitingBucket = NETWORK_CONFIG.queueBucket;
+  private categoryId = ANY_CATEGORY_ID;
+  private categoryChoiceOpen = false;
   private claimedSince: number | null = null;
   private lostSince: number | null = null;
   private promptTimer: unknown = null;
@@ -64,6 +91,33 @@ export class MatchmakingService {
     return this.state === 'searching' || this.state === 'prompt';
   }
 
+  public getCategory(): string {
+    return this.categoryId;
+  }
+
+  /** True while enough players are online; known only while the counts are subscribed. */
+  public isCategoryChoiceOpen(): boolean {
+    return this.categoryChoiceOpen;
+  }
+
+  /** Moves the running search to the queue of another board category. */
+  public async chooseCategory(categoryId: string): Promise<void> {
+    if (
+      !this.isSearching() ||
+      categoryId === this.categoryId ||
+      (categoryId !== ANY_CATEGORY_ID && !this.categoryChoiceOpen)
+    ) {
+      return;
+    }
+    const generation = ++this.generation;
+    this.stopRoomWatch();
+    this.categoryId = categoryId;
+    this.setState(this.state);
+    // Presence stays: leaving it would lower the online count that allows this choice.
+    await this.releaseRoom();
+    await this.enqueue(generation, (queue) => this.search(queue, generation));
+  }
+
   public subscribe(listener: (state: MatchmakingState) => void): () => void {
     this.listeners.add(listener);
     listener(this.state);
@@ -80,11 +134,19 @@ export class MatchmakingService {
     // Signed in first, because the database rules only let players read presence.
     void Promise.resolve(this.transport.resolvePlayerId?.()).then(() => {
       if (!closed) {
-        unsubscribe = this.transport.matchmaking?.subscribePresenceCounts(listener);
+        unsubscribe = this.transport.matchmaking?.subscribePresenceCounts((counts) => {
+          this.categoryChoiceOpen =
+            counts.searching + counts.playing >= NETWORK_CONFIG.categoryChoiceThreshold;
+          if (!this.categoryChoiceOpen) {
+            void this.chooseCategory(ANY_CATEGORY_ID);
+          }
+          listener(counts);
+        });
       }
     });
     return () => {
       closed = true;
+      this.categoryChoiceOpen = false;
       unsubscribe?.();
     };
   }
@@ -96,6 +158,7 @@ export class MatchmakingService {
     this.stopTimers();
     const generation = ++this.generation;
     this.playerName = playerName;
+    this.categoryId = ANY_CATEGORY_ID;
     this.setState('searching');
     this.startPromptTimer();
     await this.enqueue(generation, (queue) => this.search(queue, generation));
@@ -116,7 +179,7 @@ export class MatchmakingService {
     this.generation += 1;
     this.stopTimers();
     this.setState('idle');
-    await this.releaseSearch();
+    await Promise.all([this.releaseRoom(), this.clearPresence()]);
   }
 
   /** Gives up the search and starts a single-player game instead. */
@@ -129,7 +192,7 @@ export class MatchmakingService {
     const result = await this.rooms.createBotRoom(
       this.playerName,
       botName,
-      NETWORK_CONFIG.matchmakingBoardSelection,
+      resolveCategory(this.categoryId).boardSelection,
       difficulty,
     );
     return result.ok;
@@ -193,25 +256,34 @@ export class MatchmakingService {
     this.fallbackId ||= `p_${this.scheduler.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
     this.playerId = (await this.transport.resolvePlayerId?.()) ?? this.fallbackId;
 
+    const {bucket, boardSelection} = resolveCategory(this.categoryId);
+
     // Every round either joins a waiting player or takes the empty bucket; losing both
     // means another player got in between, so try again.
     for (let round = 0; round < NETWORK_CONFIG.claimAttempts; round += 1) {
       if (generation !== this.generation) {
         return;
       }
-      if (await this.tryJoin(queue, generation)) {
+      if (await this.tryJoin(queue, generation, bucket)) {
         return;
       }
-      if (generation !== this.generation || (await this.tryWait(queue, generation))) {
+      if (
+        generation !== this.generation ||
+        (await this.tryWait(queue, generation, bucket, boardSelection))
+      ) {
         return;
       }
     }
     throw new Error('Could not join or open a matchmaking room.');
   }
 
-  private async tryJoin(queue: MatchmakingTransport, generation: number): Promise<boolean> {
+  private async tryJoin(
+    queue: MatchmakingTransport,
+    generation: number,
+    bucket: string,
+  ): Promise<boolean> {
     for (let attempt = 0; attempt < NETWORK_CONFIG.claimAttempts; attempt += 1) {
-      const ticket = await queue.claimTicket(NETWORK_CONFIG.queueBucket, this.playerId);
+      const ticket = await queue.claimTicket(bucket, this.playerId);
       if (!ticket || generation !== this.generation) {
         return false;
       }
@@ -234,31 +306,31 @@ export class MatchmakingService {
   }
 
   /** Resolves to false when another player's ticket took the bucket first. */
-  private async tryWait(queue: MatchmakingTransport, generation: number): Promise<boolean> {
-    const created = await this.rooms.createRoom(
-      this.playerName,
-      NETWORK_CONFIG.matchmakingBoardSelection,
-      {matchmaking: true},
-    );
+  private async tryWait(
+    queue: MatchmakingTransport,
+    generation: number,
+    bucket: string,
+    boardSelection: string,
+  ): Promise<boolean> {
+    const created = await this.rooms.createRoom(this.playerName, boardSelection, {
+      matchmaking: true,
+    });
     if (!created.ok) {
       throw new Error(created.error);
     }
     const {roomCode} = created.room;
     this.waitingCode = roomCode;
+    this.waitingBucket = bucket;
     await this.transport.removeRoomOnDisconnect?.(roomCode, true);
     if (generation !== this.generation) {
-      await this.releaseSearch();
+      await this.releaseStale();
       return true;
     }
-    const published = await queue.publishTicket(
-      NETWORK_CONFIG.queueBucket,
-      this.playerId,
-      roomCode,
-    );
+    const published = await queue.publishTicket(bucket, this.playerId, roomCode);
     if (generation !== this.generation) {
       // A cancel during publishing may have run before the ticket existed.
-      await queue.removeTicket(NETWORK_CONFIG.queueBucket, roomCode);
-      await this.releaseSearch();
+      await queue.removeTicket(bucket, roomCode);
+      await this.releaseStale();
       return true;
     }
     if (!published) {
@@ -268,7 +340,10 @@ export class MatchmakingService {
     }
     await queue.setPresence(this.playerId, 'searching');
     if (generation !== this.generation) {
-      await queue.setPresence(this.playerId, null);
+      // A category change keeps the presence entry; a cancel does not.
+      if (!this.isSearching()) {
+        await queue.setPresence(this.playerId, null);
+      }
       return true;
     }
     this.claimedSince = null;
@@ -283,7 +358,7 @@ export class MatchmakingService {
         this.stopRoomWatch();
         this.waitingCode = null;
         void this.enqueue(generation, async (q) => {
-          await q.removeTicket(NETWORK_CONFIG.queueBucket, roomCode);
+          await q.removeTicket(bucket, roomCode);
           await this.search(q, generation);
         });
       }
@@ -335,7 +410,7 @@ export class MatchmakingService {
 
   /** Refreshes or restores this player's ticket; false when the bucket is someone else's. */
   private async keepTicket(queue: MatchmakingTransport, roomCode: string): Promise<boolean> {
-    const bucket = NETWORK_CONFIG.queueBucket;
+    const bucket = this.waitingBucket;
     const ticket = await queue.refreshTicket(bucket, roomCode);
     if (ticket?.claimedBy) {
       this.claimedSince ??= this.scheduler.now();
@@ -369,7 +444,7 @@ export class MatchmakingService {
     try {
       if (code) {
         await this.transport.removeRoomOnDisconnect?.(code, false);
-        await queue.removeTicket(NETWORK_CONFIG.queueBucket, code);
+        await queue.removeTicket(this.waitingBucket, code);
       }
       if (this.state === 'matched') {
         await queue.setPresence(this.playerId, 'playing');
@@ -381,21 +456,40 @@ export class MatchmakingService {
 
   /** Removes this player's ticket, presence entry and waiting room. */
   private async releaseSearch(): Promise<void> {
-    const queue = this.transport.matchmaking;
+    // A join or room creation still in flight cleans up after itself.
+    if (this.waitingCode) {
+      await Promise.all([this.releaseRoom(), this.clearPresence()]);
+    }
+  }
+
+  /** For work overtaken by a cancel, a failure or a category change. */
+  private releaseStale(): Promise<void> {
+    return this.isSearching() ? this.releaseRoom() : this.releaseSearch();
+  }
+
+  private async releaseRoom(): Promise<void> {
     const code = this.waitingCode;
     this.waitingCode = null;
     if (!code) {
-      // A join or room creation still in flight cleans up after itself.
       return;
     }
     const context = this.rooms.getContext();
-    const leaving = context?.room.roomCode === code ? this.rooms.leaveRoom() : Promise.resolve();
-    const results = await Promise.allSettled([
-      leaving,
-      queue?.removeTicket(NETWORK_CONFIG.queueBucket, code),
-      queue?.setPresence(this.playerId, null),
+    await this.cleanUp([
+      context?.room.roomCode === code ? this.rooms.leaveRoom() : undefined,
+      this.transport.matchmaking?.removeTicket(this.waitingBucket, code),
     ]);
-    for (const result of results) {
+  }
+
+  private clearPresence(): Promise<void> {
+    // Without an id the path would name the whole presence list.
+    if (!this.playerId) {
+      return Promise.resolve();
+    }
+    return this.cleanUp([this.transport.matchmaking?.setPresence(this.playerId, null)]);
+  }
+
+  private async cleanUp(work: readonly (Promise<unknown> | undefined)[]): Promise<void> {
+    for (const result of await Promise.allSettled(work)) {
       if (result.status === 'rejected') {
         console.warn('Matchmaking cleanup failed.', result.reason);
       }
