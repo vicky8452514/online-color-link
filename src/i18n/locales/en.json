@@ -184,11 +184,6 @@
       "easy": "Easy",
       "normal": "Normal",
       "hard": "Hard"
-    },
-    "difficultyHint": {
-      "easy": "Makes mistakes and may miss an impossible board",
-      "normal": "Only plays moves it has proven solvable",
-      "hard": "Looks a move ahead and plays to win"
     }
   }
 }

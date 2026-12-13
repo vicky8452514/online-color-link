@@ -360,11 +360,15 @@ input:focus-visible {
   overflow-y: auto;
 }
 
-/* Single-player picker sits under the create-room button, sharing name and board choice. */
+/* Right lobby column: join panel with the single-player panel beneath it. */
+.lobby-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
 .bot-picker {
-  margin: 1.25rem 0 0;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--border-subtle);
+  margin: 0;
 }
 
 .difficulty-options {
@@ -566,8 +570,12 @@ input:focus-visible {
 
 /* 10x10 Board Tabletop */
 .board-frame {
+  /* Fit the square board inside the viewport height: no vertical scrolling to see it. */
+  --board-chrome: 9rem;
   position: relative;
-  width: 100%;
+  width: min(100%, max(12rem, calc(100vh - var(--board-chrome))));
+  width: min(100%, max(12rem, calc(100dvh - var(--board-chrome))));
+  margin-inline: auto;
   aspect-ratio: 1 / 1;
   padding: 0.625rem;
   border-radius: var(--radius-outer);
@@ -1026,6 +1034,10 @@ input:focus-visible {
 
 /* Responsive Breakpoints */
 @media (max-width: 960px) {
+  .board-frame {
+    --board-chrome: 19rem;
+  }
+
   .lobby-grid {
     grid-template-columns: 1fr;
   }
@@ -1059,6 +1071,50 @@ input:focus-visible {
 
   .join-row {
     flex-direction: column;
+  }
+}
+
+/* Large screens: move status banner, timer and player cards under the palette panel */
+@media (min-width: 961px), (orientation: landscape) and (min-width: 640px) and (max-height: 520px) {
+  .match-layout {
+    grid-template-areas:
+      'banner .'
+      'board side'
+      'board status'
+      'board hud';
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 2rem;
+    row-gap: 0;
+  }
+
+  .match-layout {
+    grid-template-columns: minmax(0, 620px) minmax(290px, 380px);
+  }
+
+  .board-frame {
+    --board-chrome: 8.5rem;
+  }
+
+  .board-column {
+    display: contents;
+  }
+
+  .board-column > [data-slot='banner-holder'] { grid-area: banner; }
+  .board-column > [data-slot='banner-holder']:not(:empty) { margin-bottom: 1rem; }
+  .board-column > [data-slot='board-host'] { grid-area: board; }
+  .board-column > [data-slot='status-holder'] { grid-area: status; margin-top: 1rem; }
+  .board-column > [data-slot='hud-holder'] { grid-area: hud; margin-top: 1rem; }
+  .match-layout > .side-panel { grid-area: side; }
+}
+
+@media (orientation: landscape) and (min-width: 640px) and (max-height: 520px) {
+  .main-content {
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+
+  .board-frame {
+    --board-chrome: 6rem;
   }
 }
 

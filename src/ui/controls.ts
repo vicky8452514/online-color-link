@@ -634,7 +634,6 @@ export class AppController {
       void this.handleCreateRoom();
     });
     createPanel.appendChild(createBtn);
-    createPanel.appendChild(this.renderBotPicker());
 
     const joinPanel = document.createElement('section');
     joinPanel.className = 'panel';
@@ -702,8 +701,17 @@ export class AppController {
       joinPanel.appendChild(resumeBox);
     }
 
+    const botPanel = document.createElement('section');
+    botPanel.className = 'panel';
+    botPanel.appendChild(this.renderBotPicker());
+
+    const sideColumn = document.createElement('div');
+    sideColumn.className = 'lobby-side';
+    sideColumn.appendChild(joinPanel);
+    sideColumn.appendChild(botPanel);
+
     grid.appendChild(createPanel);
-    grid.appendChild(joinPanel);
+    grid.appendChild(sideColumn);
     this.mainEl.appendChild(grid);
   }
 
@@ -735,8 +743,8 @@ export class AppController {
     const group = document.createElement('div');
     group.className = 'field-group bot-picker';
 
-    const label = document.createElement('div');
-    label.className = 'field-label';
+    const label = document.createElement('h2');
+    label.className = 'panel-heading';
     label.textContent = t('lobby.botHeading');
     group.appendChild(label);
 
@@ -753,12 +761,8 @@ export class AppController {
       const title = document.createElement('span');
       title.className = 'board-option-title';
       title.textContent = t(`bot.difficulty.${level}`);
-      const desc = document.createElement('span');
-      desc.className = 'board-option-desc';
-      desc.textContent = t(`bot.difficultyHint.${level}`);
 
       btn.appendChild(title);
-      btn.appendChild(desc);
       btn.addEventListener('click', () => {
         this.selectedDifficulty = level;
         this.renderLobby();
@@ -769,7 +773,7 @@ export class AppController {
 
     const playBtn = document.createElement('button');
     playBtn.type = 'button';
-    playBtn.className = 'btn btn-block';
+    playBtn.className = 'btn btn-primary btn-block';
     playBtn.dataset.testid = 'play-bot-btn';
     playBtn.textContent = t('lobby.playBot');
     playBtn.addEventListener('click', () => {
