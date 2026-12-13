@@ -121,8 +121,23 @@ function localRoomRelayPlugin(): Plugin {
             store.delete(key);
             broadcast(key);
           } else if (req.method === 'PUT') {
-            const parsed = raw ? (JSON.parse(raw) as {value: unknown}) : {value: null};
-            store.set(key, parsed.value);
+            const parsed = raw
+              ? (JSON.parse(raw) as {value: unknown; expected?: unknown})
+              : {value: null};
+            // `expected` turns the write into a compare-and-swap for the matchmaking queue.
+            if (
+              'expected' in parsed &&
+              JSON.stringify(store.get(key) ?? null) !== JSON.stringify(parsed.expected)
+            ) {
+              res.writeHead(200, {'Content-Type': 'application/json'});
+              res.end(JSON.stringify({ok: false}));
+              return;
+            }
+            if (parsed.value === null) {
+              store.delete(key);
+            } else {
+              store.set(key, parsed.value);
+            }
             broadcast(key);
           } else if (req.method === 'PATCH') {
             const parsed = raw

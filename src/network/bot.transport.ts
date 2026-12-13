@@ -21,7 +21,12 @@ import {
   submitProof,
 } from '../core/rules';
 import type {BotSeat, GameState, PlayerRole, ProofPaths, RoomState} from '../core/types';
-import type {RoomSnapshotListener, TransportAdapter, TransportMode} from './transport.interface';
+import type {
+  MatchmakingTransport,
+  RoomSnapshotListener,
+  TransportAdapter,
+  TransportMode,
+} from './transport.interface';
 
 /** The part of the browser Worker API the engine uses, so tests can pass a fake. */
 export interface BotWorkerLike {
@@ -366,6 +371,10 @@ export class BotRoomTransport implements TransportAdapter {
 
   public get mode(): TransportMode {
     return this.network.mode;
+  }
+
+  public get matchmaking(): MatchmakingTransport | undefined {
+    return this.network.matchmaking;
   }
 
   public async resolvePlayerId(): Promise<string | null> {

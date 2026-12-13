@@ -8,6 +8,8 @@ import {
   onValue,
   ref,
   remove,
+  runTransaction,
+  serverTimestamp,
   set,
   update,
   type Database,
@@ -15,10 +17,20 @@ import {
 import {GAME_CONFIG} from '../config/game.config';
 import {isFirebaseConfigured, NETWORK_CONFIG} from '../config/network.config';
 import type {BoardPiece, Coord, GameState, PlayerRole, ProofPaths, RoomState} from '../core/types';
-import type {
-  RoomSnapshotListener,
-  TransportAdapter,
-  TransportMode,
+import {
+  claimTransition,
+  countPresence,
+  isClaimable,
+  publishTransition,
+  refreshTransition,
+  removeTransition,
+  type MatchmakingTransport,
+  type PresenceCounts,
+  type PresenceState,
+  type QueueTicket,
+  type RoomSnapshotListener,
+  type TransportAdapter,
+  type TransportMode,
 } from './transport.interface';
 
 /**
@@ -111,15 +123,141 @@ function createFirebaseApp(): FirebaseApp {
   return app;
 }
 
+class RealtimeQueue implements MatchmakingTransport {
+  private offset: Promise<() => number> | null = null;
+  private lastWriteAt = 0;
+  private stopPresence: (() => void) | null = null;
+
+  constructor(private readonly db: Database) {}
+
+  private ticketRef(bucket: string) {
+    return ref(this.db, `${NETWORK_CONFIG.queuePathPrefix}/${bucket}`);
+  }
+
+  /** Server time, so that a wrong local clock cannot make a stale ticket look fresh. */
+  private async serverNow(): Promise<number> {
+    this.offset ??= new Promise((resolve) => {
+      let value = 0;
+      onValue(ref(this.db, '.info/serverTimeOffset'), (snapshot) => {
+        value = Number(snapshot.val()) || 0;
+        resolve(() => value);
+      });
+    });
+    return Date.now() + (await this.offset)();
+  }
+
+  /** The rules reject queue writes that follow each other too closely. */
+  private async reserveWrite(uid: string): Promise<void> {
+    const wait = this.lastWriteAt + NETWORK_CONFIG.queueWriteGapMs - Date.now();
+    this.lastWriteAt = Date.now() + Math.max(wait, 0);
+    if (wait > 0) {
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+    await set(ref(this.db, `${NETWORK_CONFIG.limitPathPrefix}/${uid}`), serverTimestamp());
+  }
+
+  public async claimTicket(bucket: string, claimerId: string): Promise<QueueTicket | null> {
+    const ticketRef = this.ticketRef(bucket);
+    const waiting = (await get(ticketRef)).val() as QueueTicket | null;
+    if (!isClaimable(waiting, await this.serverNow())) {
+      return null;
+    }
+    await this.reserveWrite(claimerId);
+    const now = await this.serverNow();
+    const result = await runTransaction(
+      ticketRef,
+      (current: QueueTicket | null) => claimTransition(current, claimerId, now),
+      {applyLocally: false},
+    );
+    return result.committed ? (result.snapshot.val() as QueueTicket | null) : null;
+  }
+
+  public async publishTicket(bucket: string, uid: string, roomCode: string): Promise<boolean> {
+    const ticketRef = this.ticketRef(bucket);
+    await this.reserveWrite(uid);
+    const now = await this.serverNow();
+    const stamp = serverTimestamp() as unknown as number;
+    const result = await runTransaction(
+      ticketRef,
+      (current: QueueTicket | null) => publishTransition(current, uid, roomCode, now, stamp),
+      {applyLocally: false},
+    );
+    if (result.committed) {
+      await onDisconnect(ticketRef).remove();
+    }
+    return result.committed;
+  }
+
+  public async refreshTicket(bucket: string, roomCode: string): Promise<QueueTicket | null> {
+    const ticketRef = this.ticketRef(bucket);
+    const current = (await get(ticketRef)).val() as QueueTicket | null;
+    if (current?.roomCode === roomCode) {
+      await this.reserveWrite(current.uid);
+      const stamp = serverTimestamp() as unknown as number;
+      const result = await runTransaction(
+        ticketRef,
+        (value: QueueTicket | null) => refreshTransition(value, roomCode, stamp),
+        {applyLocally: false},
+      );
+      const next = result.snapshot.val() as QueueTicket | null;
+      if (result.committed && next) {
+        return next;
+      }
+    }
+    // The bucket is no longer ours: a disconnect must not clear someone else's ticket.
+    await onDisconnect(ticketRef).cancel();
+    return null;
+  }
+
+  public async removeTicket(bucket: string, roomCode: string): Promise<void> {
+    const ticketRef = this.ticketRef(bucket);
+    await onDisconnect(ticketRef).cancel();
+    await runTransaction(
+      ticketRef,
+      (current: QueueTicket | null) => removeTransition(current, roomCode),
+      {applyLocally: false},
+    );
+  }
+
+  public async setPresence(uid: string, state: PresenceState | null): Promise<void> {
+    const presenceRef = ref(this.db, `${NETWORK_CONFIG.presencePathPrefix}/${uid}`);
+    this.stopPresence?.();
+    this.stopPresence = null;
+    if (!state) {
+      await onDisconnect(presenceRef).cancel();
+      await remove(presenceRef);
+      return;
+    }
+    // Written again after every reconnect, because a disconnect removes the entry.
+    this.stopPresence = onValue(ref(this.db, '.info/connected'), (snapshot) => {
+      if (snapshot.val() !== true) {
+        return;
+      }
+      void onDisconnect(presenceRef)
+        .remove()
+        .then(() => set(presenceRef, {state, updatedAt: serverTimestamp()}))
+        .catch((error: unknown) => console.warn('Presence update failed.', error));
+    });
+  }
+
+  public subscribePresenceCounts(listener: (counts: PresenceCounts) => void): () => void {
+    return onValue(ref(this.db, NETWORK_CONFIG.presencePathPrefix), (snapshot) => {
+      listener(countPresence(snapshot.val()));
+    });
+  }
+}
+
 class RealtimeDatabaseTransport implements TransportAdapter {
   public readonly mode: TransportMode = 'firebase';
   private readonly app: FirebaseApp;
   private readonly db: Database;
+  public readonly matchmaking: MatchmakingTransport;
   private signIn: Promise<string | null> | null = null;
 
   constructor() {
     this.app = getApps().length > 0 ? getApp() : createFirebaseApp();
     this.db = getDatabase(this.app);
+    this.matchmaking = new RealtimeQueue(this.db);
   }
 
   /** Signs in anonymously on first need. A failed attempt is retried on the next call. */
@@ -219,6 +357,7 @@ class LocalRelayTransport implements TransportAdapter {
   public readonly mode: TransportMode = 'local-relay';
   private readonly endpoint = NETWORK_CONFIG.localRelayEndpoint;
   private relayAvailable: boolean | null = null;
+  public readonly matchmaking: MatchmakingTransport = new LocalRelayQueue(() => this.checkRelay());
   private readonly channel: BroadcastChannel | null =
     typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('color-link-local-sync') : null;
   private readonly localListeners = new Map<string, Set<RoomSnapshotListener>>();
@@ -429,6 +568,148 @@ class LocalRelayTransport implements TransportAdapter {
     return () => {
       window.removeEventListener('beforeunload', handleBeforeUnload);
       presenceStream?.close();
+    };
+  }
+}
+
+type KeyUpdate<T> = (current: T | null) => T | null | undefined;
+
+/** Best-effort queue for local development and tests; atomic only through the dev relay. */
+class LocalRelayQueue implements MatchmakingTransport {
+  private readonly endpoint = NETWORK_CONFIG.localRelayEndpoint;
+  private readonly countListeners = new Set<() => void>();
+  private presenceStream: EventSource | null = null;
+
+  constructor(private readonly useRelay: () => Promise<boolean>) {}
+
+  private url(key: string): string {
+    return `${this.endpoint}?key=${encodeURIComponent(key)}`;
+  }
+
+  private async read<T>(key: string): Promise<T | null> {
+    if (await this.useRelay()) {
+      const data = (await (await fetch(this.url(key))).json()) as {value: T | null};
+      return data.value;
+    }
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  }
+
+  /** Compare-and-swap, retried until no other writer got in between. */
+  private async transact<T>(
+    key: string,
+    update: KeyUpdate<T>,
+  ): Promise<{readonly committed: boolean; readonly value: T | null}> {
+    for (;;) {
+      const current = await this.read<T>(key);
+      const next = update(current);
+      if (next === undefined) {
+        return {committed: false, value: current};
+      }
+      if (await this.useRelay()) {
+        const response = await fetch(this.url(key), {
+          method: 'PUT',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({value: next, expected: current}),
+        });
+        if (!((await response.json()) as {ok: boolean}).ok) {
+          continue;
+        }
+      } else if (next === null) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, JSON.stringify(next));
+      }
+      return {committed: true, value: next};
+    }
+  }
+
+  private ticketKey(bucket: string): string {
+    return `${NETWORK_CONFIG.queuePathPrefix}/${bucket}`;
+  }
+
+  public async claimTicket(bucket: string, claimerId: string): Promise<QueueTicket | null> {
+    const result = await this.transact<QueueTicket>(this.ticketKey(bucket), (current) =>
+      claimTransition(current, claimerId, Date.now()),
+    );
+    return result.committed ? result.value : null;
+  }
+
+  public async publishTicket(bucket: string, uid: string, roomCode: string): Promise<boolean> {
+    const result = await this.transact<QueueTicket>(this.ticketKey(bucket), (current) =>
+      publishTransition(current, uid, roomCode, Date.now()),
+    );
+    return result.committed;
+  }
+
+  public async refreshTicket(bucket: string, roomCode: string): Promise<QueueTicket | null> {
+    const result = await this.transact<QueueTicket>(this.ticketKey(bucket), (current) =>
+      refreshTransition(current, roomCode, Date.now()),
+    );
+    return result.committed ? result.value : null;
+  }
+
+  public async removeTicket(bucket: string, roomCode: string): Promise<void> {
+    await this.transact<QueueTicket>(this.ticketKey(bucket), (current) =>
+      removeTransition(current, roomCode),
+    );
+  }
+
+  public async setPresence(uid: string, state: PresenceState | null): Promise<void> {
+    const key = NETWORK_CONFIG.presencePathPrefix;
+    await this.transact<Record<string, unknown>>(key, (current) => ({
+      ...current,
+      [uid]: state ? {state, updatedAt: Date.now()} : null,
+    }));
+    this.presenceStream?.close();
+    this.presenceStream = null;
+    if (state && (await this.useRelay()) && typeof EventSource !== 'undefined') {
+      // Closing this stream (tab closed) makes the relay drop the entry.
+      this.presenceStream = new EventSource(
+        `${this.endpoint}/stream?key=${encodeURIComponent(key)}` +
+          `&disconnectPath=${encodeURIComponent(key)}` +
+          `&disconnectPatch=${encodeURIComponent(JSON.stringify({[uid]: null}))}`,
+      );
+    }
+    for (const notify of this.countListeners) {
+      notify();
+    }
+  }
+
+  public subscribePresenceCounts(listener: (counts: PresenceCounts) => void): () => void {
+    const key = NETWORK_CONFIG.presencePathPrefix;
+    let closed = false;
+    let source: EventSource | null = null;
+    const notify = (): void => {
+      void this.read(key).then((value) => {
+        if (!closed) {
+          listener(countPresence(value));
+        }
+      });
+    };
+    void this.useRelay().then((useRelay) => {
+      if (closed) {
+        return;
+      }
+      if (useRelay && typeof EventSource !== 'undefined') {
+        source = new EventSource(`${this.endpoint}/stream?key=${encodeURIComponent(key)}`);
+        source.onmessage = (event: MessageEvent<string>) => {
+          listener(countPresence((JSON.parse(event.data) as {value: unknown}).value));
+        };
+      } else {
+        // `storage` covers other tabs; countListeners covers this one.
+        this.countListeners.add(notify);
+        window.addEventListener('storage', notify);
+        notify();
+      }
+    });
+    return () => {
+      closed = true;
+      source?.close();
+      this.countListeners.delete(notify);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('storage', notify);
+      }
     };
   }
 }

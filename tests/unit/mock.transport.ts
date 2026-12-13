@@ -1,15 +1,89 @@
 import type {PlayerRole, RoomState} from '../../src/core/types';
 import {normalizeRoomState} from '../../src/network/firebase.transport';
-import type {
-  RoomSnapshotListener,
-  TransportAdapter,
-  TransportMode,
+import {
+  claimTransition,
+  countPresence,
+  publishTransition,
+  refreshTransition,
+  removeTransition,
+  type MatchmakingTransport,
+  type PresenceCounts,
+  type PresenceEntry,
+  type QueueTicket,
+  type RoomSnapshotListener,
+  type TransportAdapter,
+  type TransportMode,
 } from '../../src/network/transport.interface';
+
+export class MockQueue implements MatchmakingTransport {
+  public readonly tickets = new Map<string, QueueTicket>();
+  public readonly presence = new Map<string, PresenceEntry>();
+  private readonly countListeners = new Set<(counts: PresenceCounts) => void>();
+
+  constructor(private readonly now: () => number) {}
+
+  private apply(
+    bucket: string,
+    update: (current: QueueTicket | null) => QueueTicket | null | undefined,
+  ): QueueTicket | null {
+    const next = update(this.tickets.get(bucket) ?? null);
+    if (next === null) {
+      this.tickets.delete(bucket);
+    } else if (next) {
+      this.tickets.set(bucket, next);
+    }
+    return next ?? null;
+  }
+
+  public async claimTicket(bucket: string, claimerId: string): Promise<QueueTicket | null> {
+    return this.apply(bucket, (current) => claimTransition(current, claimerId, this.now()));
+  }
+
+  public async publishTicket(bucket: string, uid: string, roomCode: string): Promise<boolean> {
+    return !!this.apply(bucket, (current) => publishTransition(current, uid, roomCode, this.now()));
+  }
+
+  public async refreshTicket(bucket: string, roomCode: string): Promise<QueueTicket | null> {
+    return this.apply(bucket, (current) => refreshTransition(current, roomCode, this.now()));
+  }
+
+  public async removeTicket(bucket: string, roomCode: string): Promise<void> {
+    this.apply(bucket, (current) => removeTransition(current, roomCode));
+  }
+
+  public async setPresence(uid: string, state: PresenceEntry['state'] | null): Promise<void> {
+    if (state) {
+      this.presence.set(uid, {state, updatedAt: this.now()});
+    } else {
+      this.presence.delete(uid);
+    }
+    for (const listener of this.countListeners) {
+      listener(this.counts());
+    }
+  }
+
+  private counts(): PresenceCounts {
+    return countPresence(Object.fromEntries(this.presence));
+  }
+
+  public subscribePresenceCounts(listener: (counts: PresenceCounts) => void): () => void {
+    this.countListeners.add(listener);
+    listener(this.counts());
+    return () => {
+      this.countListeners.delete(listener);
+    };
+  }
+}
 
 export class MockTransport implements TransportAdapter {
   public readonly mode: TransportMode = 'mock';
+  public readonly matchmaking: MockQueue;
   private readonly rooms = new Map<string, RoomState>();
   private readonly listeners = new Map<string, Set<RoomSnapshotListener>>();
+
+  constructor(now: () => number = () => Date.now()) {
+    this.matchmaking = new MockQueue(now);
+  }
 
   private clone<T>(value: T): T {
     return JSON.parse(JSON.stringify(value)) as T;

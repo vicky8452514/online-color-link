@@ -13,6 +13,13 @@ export interface NetworkConfig {
   /** App Check stays off while the site key is empty. */
   readonly appCheck: {readonly siteKey: string; readonly debugToken: string};
   readonly roomPathPrefix: string;
+  readonly queuePathPrefix: string;
+  readonly presencePathPrefix: string;
+  readonly limitPathPrefix: string;
+  /** A queue ticket older than this is ignored. */
+  readonly ticketStaleMs: number;
+  /** Client-side gap between queue writes; must exceed the gap the database rules require. */
+  readonly queueWriteGapMs: number;
   readonly reconnectGraceSeconds: number;
   readonly heartbeatIntervalMs: number;
   readonly authTimeoutMs: number;
@@ -41,6 +48,11 @@ export const NETWORK_CONFIG: NetworkConfig = {
     debugToken: readEnv('VITE_FIREBASE_APPCHECK_DEBUG_TOKEN'),
   },
   roomPathPrefix: 'color-link-rooms',
+  queuePathPrefix: 'color-link-queue',
+  presencePathPrefix: 'color-link-presence',
+  limitPathPrefix: 'color-link-limits',
+  ticketStaleMs: 15000,
+  queueWriteGapMs: 3500,
   reconnectGraceSeconds: 45,
   heartbeatIntervalMs: 5000,
   authTimeoutMs: 5000,
