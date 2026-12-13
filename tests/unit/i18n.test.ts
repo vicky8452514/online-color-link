@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {LOCALES, setLocale, SUPPORTED_LOCALES, t, type TranslationNode} from '../../src/i18n';
+import {getLocale, LOCALES, setLocale, SUPPORTED_LOCALES, t, type TranslationNode} from '../../src/i18n';
 
 function flattenKeys(node: TranslationNode, prefix = ''): string[] {
   if (typeof node === 'string') {
@@ -29,6 +29,10 @@ describe('i18n dictionary integrity', () => {
         expect(value).not.toBe(key);
       }
     }
+  });
+
+  it('starts in English until the player picks a language', () => {
+    expect(getLocale()).toBe('en');
   });
 
   it('interpolates parameters and switches locales cleanly', () => {

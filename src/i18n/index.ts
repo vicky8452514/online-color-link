@@ -6,7 +6,8 @@ export type LocaleCode = 'zh-TW' | 'en';
 export type TranslationNode = string | {[key: string]: TranslationNode};
 
 const STORAGE_KEY = 'color-link-locale-v1';
-const FALLBACK_LOCALE: LocaleCode = 'zh-TW';
+/** Used until the player picks a language, whatever the browser is set to. */
+const DEFAULT_LOCALE: LocaleCode = 'en';
 
 export const LOCALES: Readonly<Record<LocaleCode, TranslationNode>> = {
   'zh-TW': zhTwDict,
@@ -19,6 +20,14 @@ type LocaleListener = (locale: LocaleCode) => void;
 
 let currentLocale: LocaleCode = detectInitialLocale();
 const listeners = new Set<LocaleListener>();
+applyDocumentLanguage();
+
+/** Keeps the page language right, which also picks the correct Chinese glyphs. */
+function applyDocumentLanguage(): void {
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = currentLocale;
+  }
+}
 
 function detectInitialLocale(): LocaleCode {
   try {
@@ -28,16 +37,10 @@ function detectInitialLocale(): LocaleCode {
         return saved;
       }
     }
-    if (typeof navigator !== 'undefined' && navigator.language) {
-      if (navigator.language.toLowerCase().startsWith('zh')) {
-        return 'zh-TW';
-      }
-      return 'en';
-    }
   } catch {
     // Ignore storage access errors in restricted browser contexts.
   }
-  return FALLBACK_LOCALE;
+  return DEFAULT_LOCALE;
 }
 
 function resolveKey(dict: TranslationNode, key: string): string | undefined {
@@ -61,6 +64,7 @@ export function setLocale(locale: LocaleCode): void {
     return;
   }
   currentLocale = locale;
+  applyDocumentLanguage();
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(STORAGE_KEY, locale);
@@ -91,7 +95,7 @@ export function t(
 ): string {
   const raw =
     resolveKey(LOCALES[locale], key) ??
-    resolveKey(LOCALES[FALLBACK_LOCALE], key) ??
+    resolveKey(LOCALES[DEFAULT_LOCALE], key) ??
     key;
 
   if (!params) {
