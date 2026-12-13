@@ -381,6 +381,12 @@ export class BotRoomTransport implements TransportAdapter {
     return (await this.network.resolvePlayerId?.()) ?? null;
   }
 
+  public async removeRoomOnDisconnect(roomCode: string, enabled: boolean): Promise<void> {
+    if (!this.isLocal(roomCode)) {
+      await this.network.removeRoomOnDisconnect?.(roomCode, enabled);
+    }
+  }
+
   public async hostBotRoom(room: RoomState): Promise<void> {
     if (!room.bot) {
       throw new Error('A single-player room needs a bot seat.');

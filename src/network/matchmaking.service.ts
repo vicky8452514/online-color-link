@@ -131,6 +131,11 @@ export class MatchmakingService {
 
   private stopTimers(): void {
     this.scheduler.clearTimeout(this.promptTimer);
+    this.stopRoomWatch();
+  }
+
+  /** Stops looking after the waiting room, without touching the prompt timer. */
+  private stopRoomWatch(): void {
     this.scheduler.clearTimeout(this.refreshTimer);
     this.stopWatching?.();
     this.stopWatching = null;
@@ -220,6 +225,7 @@ export class MatchmakingService {
     }
     const {roomCode} = created.room;
     this.waitingCode = roomCode;
+    await this.transport.removeRoomOnDisconnect?.(roomCode, true);
     if (generation !== this.generation) {
       await this.releaseSearch();
       return true;
@@ -252,6 +258,14 @@ export class MatchmakingService {
       if (context?.room.roomCode === roomCode && context.room.game.phase !== 'waiting') {
         this.stopTimers();
         void this.enqueue(generation, (q) => this.finishMatch(q));
+      } else if (!context && this.waitingCode === roomCode) {
+        // The room was removed while this client was offline: search again.
+        this.stopRoomWatch();
+        this.waitingCode = null;
+        void this.enqueue(generation, async (q) => {
+          await q.removeTicket(NETWORK_CONFIG.queueBucket, roomCode);
+          await this.search(q, generation);
+        });
       }
     });
     return true;
@@ -269,9 +283,7 @@ export class MatchmakingService {
             this.lostSince = null;
           } else if (this.hasGivenUpOnBucket() && this.isStillWaiting()) {
             // Another waiting player holds the bucket now: go and join them.
-            this.scheduler.clearTimeout(this.refreshTimer);
-            this.stopWatching?.();
-            this.stopWatching = null;
+            this.stopRoomWatch();
             this.waitingCode = null;
             await this.rooms.leaveRoom();
             await this.search(queue, generation);
@@ -336,6 +348,7 @@ export class MatchmakingService {
     // Bookkeeping only: the game is already on, so a failure here must not end the match.
     try {
       if (code) {
+        await this.transport.removeRoomOnDisconnect?.(code, false);
         await queue.removeTicket(NETWORK_CONFIG.queueBucket, code);
       }
       if (this.state === 'matched') {

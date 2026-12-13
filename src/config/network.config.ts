@@ -34,6 +34,7 @@ export interface NetworkConfig {
   readonly heartbeatIntervalMs: number;
   readonly authTimeoutMs: number;
   readonly localRelayEndpoint: string;
+  readonly localRelayPollMs: number;
   readonly sessionStorageKey: string;
   readonly roomQueryParam: string;
 }
@@ -73,6 +74,7 @@ export const NETWORK_CONFIG: NetworkConfig = {
   heartbeatIntervalMs: 5000,
   authTimeoutMs: 5000,
   localRelayEndpoint: '/__color_link_relay',
+  localRelayPollMs: 1000,
   sessionStorageKey: 'color-link-session-v1',
   roomQueryParam: 'room',
 };

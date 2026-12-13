@@ -111,6 +111,11 @@ export interface TransportAdapter {
   resolvePlayerId?(): Promise<string | null>;
   /** Present when the transport supports random matchmaking. */
   readonly matchmaking?: MatchmakingTransport;
+  /**
+   * While enabled, the room is deleted if this client disconnects. Meant for a matchmaking
+   * room that nobody has joined; call after `registerPresence`.
+   */
+  removeRoomOnDisconnect?(roomCode: string, enabled: boolean): Promise<void>;
   /** Present when the transport can host a single-player room (`room.bot` set) on this device. */
   hostBotRoom?(room: RoomState): Promise<void>;
   dispose?: () => void;

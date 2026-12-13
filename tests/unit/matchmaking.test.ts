@@ -168,6 +168,26 @@ describe('Matchmaking service', () => {
     expect(waiter.matchmaking.getState()).toBe('searching');
   });
 
+  it('removes an unjoined room when the waiter drops, and keeps a matched one', async () => {
+    const {transport, player} = lobby();
+    const waiter = player();
+    await waiter.matchmaking.start('Waiter');
+    const dropped = waiter.rooms.getContext()!.room.roomCode;
+    await transport.simulateDisconnect(dropped, 'host');
+    await settle();
+    expect(await transport.getRoom(dropped)).toBeNull();
+    // Back online, the waiter opens a fresh room.
+    const reopened = waiter.rooms.getContext()!.room.roomCode;
+    expect(reopened).not.toBe(dropped);
+    expect(waiter.matchmaking.getState()).toBe('searching');
+
+    const second = player();
+    await second.matchmaking.start('Second');
+    await settle();
+    await transport.simulateDisconnect(reopened, 'host');
+    expect((await transport.getRoom(reopened))?.players.host?.connected).toBe(false);
+  });
+
   it('cleans up ticket, presence and waiting room on cancel', async () => {
     const {transport, queue, player} = lobby();
     const waiter = player();

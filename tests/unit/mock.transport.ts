@@ -81,6 +81,16 @@ export class MockTransport implements TransportAdapter {
   private readonly rooms = new Map<string, RoomState>();
   private readonly listeners = new Map<string, Set<RoomSnapshotListener>>();
 
+  private readonly ephemeralRooms = new Set<string>();
+
+  public async removeRoomOnDisconnect(roomCode: string, enabled: boolean): Promise<void> {
+    if (enabled) {
+      this.ephemeralRooms.add(roomCode.toUpperCase());
+    } else {
+      this.ephemeralRooms.delete(roomCode.toUpperCase());
+    }
+  }
+
   constructor(now: () => number = () => Date.now()) {
     this.matchmaking = new MockQueue(now);
   }
@@ -179,6 +189,10 @@ export class MockTransport implements TransportAdapter {
     role: PlayerRole,
     timestamp: number = Date.now(),
   ): Promise<void> {
+    if (role === 'host' && this.ephemeralRooms.has(roomCode.toUpperCase())) {
+      await this.deleteRoom(roomCode);
+      return;
+    }
     await this.updateRoom(roomCode, {
       [`players/${role}/connected`]: false,
       [`players/${role}/disconnectedAt`]: timestamp,

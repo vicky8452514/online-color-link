@@ -241,9 +241,13 @@ class RealtimeQueue implements MatchmakingTransport {
   }
 
   public subscribePresenceCounts(listener: (counts: PresenceCounts) => void): () => void {
-    return onValue(ref(this.db, NETWORK_CONFIG.presencePathPrefix), (snapshot) => {
-      listener(countPresence(snapshot.val()));
-    });
+    return onValue(
+      ref(this.db, NETWORK_CONFIG.presencePathPrefix),
+      (snapshot) => {
+        listener(countPresence(snapshot.val()));
+      },
+      (error) => console.warn('Online counts unavailable.', error),
+    );
   }
 }
 
@@ -253,6 +257,9 @@ class RealtimeDatabaseTransport implements TransportAdapter {
   private readonly db: Database;
   public readonly matchmaking: MatchmakingTransport;
   private signIn: Promise<string | null> | null = null;
+  /** Rooms to delete, rather than mark as disconnected, when this client drops. */
+  private readonly ephemeralRooms = new Set<string>();
+  private readonly presenceArmers = new Map<string, () => Promise<void>>();
 
   constructor() {
     this.app = getApps().length > 0 ? getApp() : createFirebaseApp();
@@ -319,32 +326,58 @@ class RealtimeDatabaseTransport implements TransportAdapter {
     role: PlayerRole,
     _playerId: string,
   ): Promise<() => void> {
-    const playerPath = `${this.roomPath(roomCode)}/players/${role}`;
-    const playerRef = ref(this.db, playerPath);
+    const code = roomCode.toUpperCase();
+    const roomRef = ref(this.db, this.roomPath(code));
+    const playerRef = ref(this.db, `${this.roomPath(code)}/players/${role}`);
     const connectedRef = ref(this.db, '.info/connected');
 
-    const unsubscribe = onValue(connectedRef, (snap) => {
-      if (snap.val() !== true) {
-        return;
-      }
-      void onDisconnect(playerRef)
-        .update({
+    const arm = async (): Promise<void> => {
+      if (this.ephemeralRooms.has(code)) {
+        // Writing presence into an already removed room would leave a partial record.
+        if (!(await get(roomRef)).exists()) {
+          return;
+        }
+        await onDisconnect(roomRef).remove();
+      } else {
+        await onDisconnect(playerRef).update({
           connected: false,
           disconnectedAt: Date.now(),
-        })
-        .then(() =>
-          update(playerRef, {
-            connected: true,
-            disconnectedAt: null,
-            lastSeenAt: Date.now(),
-          }),
-        );
+        });
+      }
+      await update(playerRef, {
+        connected: true,
+        disconnectedAt: null,
+        lastSeenAt: Date.now(),
+      });
+    };
+    this.presenceArmers.set(code, arm);
+
+    const unsubscribe = onValue(connectedRef, (snap) => {
+      if (snap.val() === true) {
+        void arm().catch((error: unknown) => console.warn('Presence update failed.', error));
+      }
     });
 
     return () => {
       unsubscribe();
+      this.presenceArmers.delete(code);
+      if (this.ephemeralRooms.delete(code)) {
+        void onDisconnect(roomRef).cancel();
+      }
       void onDisconnect(playerRef).cancel();
     };
+  }
+
+  public async removeRoomOnDisconnect(roomCode: string, enabled: boolean): Promise<void> {
+    const code = roomCode.toUpperCase();
+    if (enabled) {
+      this.ephemeralRooms.add(code);
+    } else {
+      this.ephemeralRooms.delete(code);
+    }
+    // Cancelling at the room also drops the player's own handler underneath it.
+    await onDisconnect(ref(this.db, this.roomPath(code))).cancel();
+    await this.presenceArmers.get(code)?.();
   }
 }
 
@@ -357,6 +390,7 @@ class LocalRelayTransport implements TransportAdapter {
   public readonly mode: TransportMode = 'local-relay';
   private readonly endpoint = NETWORK_CONFIG.localRelayEndpoint;
   private relayAvailable: boolean | null = null;
+  private readonly pageHideRemovals = new Map<string, () => void>();
   public readonly matchmaking: MatchmakingTransport = new LocalRelayQueue(() => this.checkRelay());
   private readonly channel: BroadcastChannel | null =
     typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('color-link-local-sync') : null;
@@ -484,8 +518,32 @@ class LocalRelayTransport implements TransportAdapter {
     this.writeToLocalStorage(code, normalizeRoomState(clone));
   }
 
+  public async removeRoomOnDisconnect(roomCode: string, enabled: boolean): Promise<void> {
+    const code = roomCode.toUpperCase();
+    this.pageHideRemovals.get(code)?.();
+    this.pageHideRemovals.delete(code);
+    if (!enabled) {
+      return;
+    }
+    const useRelay = await this.checkRelay();
+    this.pageHideRemovals.set(
+      code,
+      onPageHide(() => {
+        if (useRelay) {
+          void fetch(`${this.endpoint}?key=${encodeURIComponent(this.roomKey(code))}`, {
+            method: 'DELETE',
+            keepalive: true,
+          });
+        } else {
+          this.writeToLocalStorage(code, null);
+        }
+      }),
+    );
+  }
+
   public async deleteRoom(roomCode: string): Promise<void> {
     const code = roomCode.toUpperCase();
+    await this.removeRoomOnDisconnect(code, false);
     if (await this.checkRelay()) {
       await fetch(`${this.endpoint}?key=${encodeURIComponent(this.roomKey(code))}`, {
         method: 'DELETE',
@@ -574,11 +632,19 @@ class LocalRelayTransport implements TransportAdapter {
 
 type KeyUpdate<T> = (current: T | null) => T | null | undefined;
 
+/** Stand-in for `onDisconnect` on the local relay; returns a function that cancels it. */
+function onPageHide(handler: () => void): () => void {
+  if (typeof window === 'undefined') {
+    return () => {};
+  }
+  window.addEventListener('pagehide', handler);
+  return () => window.removeEventListener('pagehide', handler);
+}
+
 /** Best-effort queue for local development and tests; atomic only through the dev relay. */
 class LocalRelayQueue implements MatchmakingTransport {
   private readonly endpoint = NETWORK_CONFIG.localRelayEndpoint;
-  private readonly countListeners = new Set<() => void>();
-  private presenceStream: EventSource | null = null;
+  private dropPresence: (() => void) | null = null;
 
   constructor(private readonly useRelay: () => Promise<boolean>) {}
 
@@ -661,55 +727,35 @@ class LocalRelayQueue implements MatchmakingTransport {
       ...current,
       [uid]: state ? {state, updatedAt: Date.now()} : null,
     }));
-    this.presenceStream?.close();
-    this.presenceStream = null;
-    if (state && (await this.useRelay()) && typeof EventSource !== 'undefined') {
-      // Closing this stream (tab closed) makes the relay drop the entry.
-      this.presenceStream = new EventSource(
-        `${this.endpoint}/stream?key=${encodeURIComponent(key)}` +
-          `&disconnectPath=${encodeURIComponent(key)}` +
-          `&disconnectPatch=${encodeURIComponent(JSON.stringify({[uid]: null}))}`,
-      );
-    }
-    for (const notify of this.countListeners) {
-      notify();
+    this.dropPresence?.();
+    this.dropPresence = null;
+    if (state && (await this.useRelay())) {
+      this.dropPresence = onPageHide(() => {
+        void fetch(this.url(key), {
+          method: 'PATCH',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({patch: {[uid]: null}}),
+          keepalive: true,
+        });
+      });
     }
   }
 
+  /** Polled: browsers cap the number of open event streams per origin across all tabs. */
   public subscribePresenceCounts(listener: (counts: PresenceCounts) => void): () => void {
-    const key = NETWORK_CONFIG.presencePathPrefix;
     let closed = false;
-    let source: EventSource | null = null;
-    const notify = (): void => {
-      void this.read(key).then((value) => {
+    const poll = (): void => {
+      void this.read(NETWORK_CONFIG.presencePathPrefix).then((value) => {
         if (!closed) {
           listener(countPresence(value));
         }
       });
     };
-    void this.useRelay().then((useRelay) => {
-      if (closed) {
-        return;
-      }
-      if (useRelay && typeof EventSource !== 'undefined') {
-        source = new EventSource(`${this.endpoint}/stream?key=${encodeURIComponent(key)}`);
-        source.onmessage = (event: MessageEvent<string>) => {
-          listener(countPresence((JSON.parse(event.data) as {value: unknown}).value));
-        };
-      } else {
-        // `storage` covers other tabs; countListeners covers this one.
-        this.countListeners.add(notify);
-        window.addEventListener('storage', notify);
-        notify();
-      }
-    });
+    poll();
+    const timer = setInterval(poll, NETWORK_CONFIG.localRelayPollMs);
     return () => {
       closed = true;
-      source?.close();
-      this.countListeners.delete(notify);
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('storage', notify);
-      }
+      clearInterval(timer);
     };
   }
 }
