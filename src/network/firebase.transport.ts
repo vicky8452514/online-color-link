@@ -133,7 +133,7 @@ export async function resolveUid(auth: Auth, signIn = signInAnonymously): Promis
   return (auth.currentUser ?? (await signIn(auth)).user).uid;
 }
 
-class RealtimeQueue implements MatchmakingTransport {
+export class RealtimeQueue implements MatchmakingTransport {
   private offset: Promise<() => number> | null = null;
   private lastWriteAt = 0;
   private stopPresence: (() => void) | null = null;
@@ -163,7 +163,14 @@ class RealtimeQueue implements MatchmakingTransport {
     if (wait > 0) {
       await new Promise((resolve) => setTimeout(resolve, wait));
     }
-    await set(ref(this.db, `${NETWORK_CONFIG.limitPathPrefix}/${uid}`), serverTimestamp());
+    const limitRef = ref(this.db, `${NETWORK_CONFIG.limitPathPrefix}/${uid}`);
+    try {
+      await set(limitRef, serverTimestamp());
+    } catch {
+      // Another tab, or this page before a reload, may have written moments ago.
+      await new Promise((resolve) => setTimeout(resolve, NETWORK_CONFIG.queueWriteGapMs));
+      await set(limitRef, serverTimestamp());
+    }
   }
 
   public async claimTicket(bucket: string, claimerId: string): Promise<QueueTicket | null> {
@@ -261,7 +268,7 @@ class RealtimeQueue implements MatchmakingTransport {
   }
 }
 
-class RealtimeDatabaseTransport implements TransportAdapter {
+export class RealtimeDatabaseTransport implements TransportAdapter {
   public readonly mode: TransportMode = 'firebase';
   private readonly app: FirebaseApp;
   private readonly db: Database;
@@ -271,9 +278,10 @@ class RealtimeDatabaseTransport implements TransportAdapter {
   private readonly ephemeralRooms = new Set<string>();
   private readonly presenceArmers = new Map<string, () => Promise<void>>();
 
-  constructor() {
-    this.app = getApps().length > 0 ? getApp() : createFirebaseApp();
-    this.db = getDatabase(this.app);
+  /** Pass a database only from tests that run against the emulator. */
+  constructor(database?: Database) {
+    this.app = database?.app ?? (getApps().length > 0 ? getApp() : createFirebaseApp());
+    this.db = database ?? getDatabase(this.app);
     this.matchmaking = new RealtimeQueue(this.db);
   }
 
