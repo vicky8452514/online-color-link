@@ -32,7 +32,9 @@
     "randomFortressDesc": "隨機牆列搭配隨機 X / Y 錨點，並驗證可解。",
     "variantOption": "#{{n}}",
     "randomCitadel": "隨機（此類別盤面）",
-    "categoryLabel": "棋盤類別"
+    "categoryLabel": "棋盤類別",
+    "botHeading": "與電腦對戰（單人）",
+    "playBot": "開始與電腦對戰"
   },
   "waiting": {
     "title": "等待對手加入",
@@ -92,7 +94,8 @@
     "leaveRoom": "離開房間",
     "disconnectedBanner": "對手已斷線，等待重連（剩餘 {{seconds}} 秒）",
     "selfReconnecting": "正在嘗試重新連線至房間…",
-    "timeCritical": "時間緊迫"
+    "timeCritical": "時間緊迫",
+    "botLevel": "電腦難度"
   },
   "proof": {
     "progress": "已驗證連線：{{valid}} / {{total}}",
@@ -174,5 +177,18 @@
     "title": "抽籤決定先手",
     "drawing": "抽籤中…",
     "result": "{{name}} 先手"
+  },
+  "bot": {
+    "name": "電腦（{{level}}）",
+    "difficulty": {
+      "easy": "簡單",
+      "normal": "普通",
+      "hard": "困難"
+    },
+    "difficultyHint": {
+      "easy": "偶爾失誤，也可能漏看無解",
+      "normal": "只下證明過有解的棋",
+      "hard": "多想一步，盡力求勝"
+    }
   }
 }

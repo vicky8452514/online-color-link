@@ -360,6 +360,20 @@ input:focus-visible {
   overflow-y: auto;
 }
 
+/* Single-player picker sits under the create-room button, sharing name and board choice. */
+.bot-picker {
+  margin: 1.25rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.difficulty-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
 .board-option {
   display: flex;
   flex-direction: column;

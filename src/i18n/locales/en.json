@@ -32,7 +32,9 @@
     "randomFortressDesc": "Random wall segments plus random X / Y anchors, verified solvable.",
     "variantOption": "#{{n}}",
     "randomCitadel": "Random (this category)",
-    "categoryLabel": "Board Category"
+    "categoryLabel": "Board Category",
+    "botHeading": "Play the computer (single player)",
+    "playBot": "Play vs computer"
   },
   "waiting": {
     "title": "Waiting for Opponent",
@@ -92,7 +94,8 @@
     "leaveRoom": "Leave Room",
     "disconnectedBanner": "Opponent disconnected. Waiting for reconnect ({{seconds}}s left)",
     "selfReconnecting": "Reconnecting to room…",
-    "timeCritical": "Low Time"
+    "timeCritical": "Low Time",
+    "botLevel": "Computer level"
   },
   "proof": {
     "progress": "Verified Links: {{valid}} / {{total}}",
@@ -174,5 +177,18 @@
     "title": "Drawing the first move",
     "drawing": "Drawing…",
     "result": "{{name}} goes first"
+  },
+  "bot": {
+    "name": "Computer ({{level}})",
+    "difficulty": {
+      "easy": "Easy",
+      "normal": "Normal",
+      "hard": "Hard"
+    },
+    "difficultyHint": {
+      "easy": "Makes mistakes and may miss an impossible board",
+      "normal": "Only plays moves it has proven solvable",
+      "hard": "Looks a move ahead and plays to win"
+    }
   }
 }

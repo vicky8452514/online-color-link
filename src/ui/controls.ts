@@ -10,6 +10,7 @@ import {
   type BoardPreset,
 } from '../config/boards.config';
 import {GAME_CONFIG, getColorSlotConfig} from '../config/game.config';
+import {BOT_DIFFICULTIES, type BotDifficulty} from '../core/ai/ai.interface';
 import {NETWORK_CONFIG} from '../config/network.config';
 import {
   getAvailablePlayerColors,
@@ -118,6 +119,7 @@ export class AppController {
 
   private context: RoomContext | null = null;
   private selectedBoardId: string = BOARD_PRESETS[0].id;
+  private selectedDifficulty: BotDifficulty = 'normal';
   private rematchBoardSelection: string = RANDOM_BOARD_ID;
   private playerNameInput = '';
   private joinCodeInput = '';
@@ -273,8 +275,7 @@ export class AppController {
     }
     const draw = GAME_CONFIG.starterDraw;
     const roles: ('host' | 'guest')[] = ['host', 'guest'];
-    const nameOf = (role: 'host' | 'guest') =>
-      this.resolvePlayerName(room.players[role]?.name, role);
+    const nameOf = (role: 'host' | 'guest') => this.resolvePlayerName(room, role);
     const starter = room.game.startingPlayer;
 
     const overlay = document.createElement('div');
@@ -633,6 +634,7 @@ export class AppController {
       void this.handleCreateRoom();
     });
     createPanel.appendChild(createBtn);
+    createPanel.appendChild(this.renderBotPicker());
 
     const joinPanel = document.createElement('section');
     joinPanel.className = 'panel';
@@ -705,8 +707,12 @@ export class AppController {
     this.mainEl.appendChild(grid);
   }
 
-  private resolvePlayerName(name: string | undefined, role: 'host' | 'guest'): string {
-    const trimmed = name?.trim() ?? '';
+  /** Display name for a seat: the computer's level, the chosen nickname, or a default. */
+  private resolvePlayerName(room: RoomState, role: 'host' | 'guest'): string {
+    if (room.bot?.role === role) {
+      return t('bot.name', {level: t(`bot.difficulty.${room.bot.difficulty}`)});
+    }
+    const trimmed = room.players[role]?.name?.trim() ?? '';
     if (!trimmed) {
       return role === 'host' ? t('lobby.defaultHostName') : t('lobby.defaultGuestName');
     }
@@ -718,6 +724,74 @@ export class AppController {
     const name = this.playerNameInput.trim();
     try {
       await this.roomService.createRoom(name, this.selectedBoardId);
+    } catch {
+      this.lobbyError = t('errors.networkError');
+      this.renderLobby();
+    }
+  }
+
+  /** Difficulty choice and start button for a game against the computer. */
+  private renderBotPicker(): HTMLElement {
+    const group = document.createElement('div');
+    group.className = 'field-group bot-picker';
+
+    const label = document.createElement('div');
+    label.className = 'field-label';
+    label.textContent = t('lobby.botHeading');
+    group.appendChild(label);
+
+    const options = document.createElement('div');
+    options.className = 'difficulty-options';
+    for (const level of BOT_DIFFICULTIES) {
+      const isSelected = level === this.selectedDifficulty;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `board-option${isSelected ? ' is-selected' : ''}`;
+      btn.dataset.testid = `bot-difficulty-${level}`;
+      btn.setAttribute('aria-pressed', String(isSelected));
+
+      const title = document.createElement('span');
+      title.className = 'board-option-title';
+      title.textContent = t(`bot.difficulty.${level}`);
+      const desc = document.createElement('span');
+      desc.className = 'board-option-desc';
+      desc.textContent = t(`bot.difficultyHint.${level}`);
+
+      btn.appendChild(title);
+      btn.appendChild(desc);
+      btn.addEventListener('click', () => {
+        this.selectedDifficulty = level;
+        this.renderLobby();
+      });
+      options.appendChild(btn);
+    }
+    group.appendChild(options);
+
+    const playBtn = document.createElement('button');
+    playBtn.type = 'button';
+    playBtn.className = 'btn btn-block';
+    playBtn.dataset.testid = 'play-bot-btn';
+    playBtn.textContent = t('lobby.playBot');
+    playBtn.addEventListener('click', () => {
+      void this.handlePlayBot();
+    });
+    group.appendChild(playBtn);
+    return group;
+  }
+
+  private async handlePlayBot(): Promise<void> {
+    this.lobbyError = '';
+    try {
+      const result = await this.roomService.createBotRoom(
+        this.playerNameInput.trim(),
+        '',
+        this.selectedBoardId,
+        this.selectedDifficulty,
+      );
+      if (!result.ok) {
+        this.lobbyError = t('errors.networkError');
+        this.renderLobby();
+      }
     } catch {
       this.lobbyError = t('errors.networkError');
       this.renderLobby();
@@ -835,7 +909,7 @@ export class AppController {
     const {game} = room;
     const opponentRole = getOpponent(role);
     const opponentPlayer = room.players[opponentRole];
-    const opponentName = this.resolvePlayerName(opponentPlayer?.name, opponentRole);
+    const opponentName = this.resolvePlayerName(room, opponentRole);
 
     const isMyPlacementTurn = game.phase === 'placement' && game.currentTurn === role;
     const isMyProofTurn = game.phase === 'proof' && game.defender === role;
@@ -889,8 +963,7 @@ export class AppController {
               this.selectedPlacementColor = available[0] ?? null;
             }
             const oppRole = getOpponent(this.context.role);
-            const oppPlayer = this.context.room.players[oppRole];
-            const oppName = this.resolvePlayerName(oppPlayer?.name, oppRole);
+            const oppName = this.resolvePlayerName(this.context.room, oppRole);
             this.renderStatusAndBanner(
               this.context,
               oppName,
@@ -1112,7 +1185,6 @@ export class AppController {
     const playersList = document.createElement('div');
     playersList.className = 'players-list';
     for (const slotRole of ['host', 'guest'] as const) {
-      const player = room.players[slotRole];
       const row = document.createElement('div');
       const isTurn =
         (game.phase === 'placement' && game.currentTurn === slotRole) ||
@@ -1122,7 +1194,7 @@ export class AppController {
       const nameEl = document.createElement('span');
       nameEl.className = 'player-name';
       nameEl.dataset.testid = `player-name-${slotRole}`;
-      nameEl.textContent = this.resolvePlayerName(player?.name, slotRole);
+      nameEl.textContent = this.resolvePlayerName(room, slotRole);
 
       const roleMeta = document.createElement('span');
       roleMeta.className = 'player-role-meta';
@@ -1357,7 +1429,11 @@ export class AppController {
     footer.className = 'room-footer-meta';
 
     const roomMeta = document.createElement('span');
-    roomMeta.innerHTML = `${t('hud.roomCode')} <span class="room-code-inline">${room.roomCode}</span>`;
+    if (room.bot) {
+      roomMeta.textContent = `${t('hud.botLevel')} ${t(`bot.difficulty.${room.bot.difficulty}`)}`;
+    } else {
+      roomMeta.innerHTML = `${t('hud.roomCode')} <span class="room-code-inline">${room.roomCode}</span>`;
+    }
 
     const leaveBtn = document.createElement('button');
     leaveBtn.type = 'button';
@@ -1509,10 +1585,7 @@ export class AppController {
     const {game, rematchVotes} = room;
     const opponentRole = getOpponent(role);
     const isWinner = game.winner === role;
-    const winnerPlayer = game.winner ? room.players[game.winner] : null;
-    const winnerName = game.winner
-      ? this.resolvePlayerName(winnerPlayer?.name, game.winner)
-      : '';
+    const winnerName = game.winner ? this.resolvePlayerName(room, game.winner) : '';
 
     const backdrop = document.createElement('div');
     backdrop.className = 'modal-backdrop';
