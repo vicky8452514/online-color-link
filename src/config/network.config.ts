@@ -10,6 +10,8 @@ export interface FirebasePublicConfig {
 
 export interface NetworkConfig {
   readonly firebase: FirebasePublicConfig;
+  /** App Check stays off while the site key is empty. */
+  readonly appCheck: {readonly siteKey: string; readonly debugToken: string};
   readonly roomPathPrefix: string;
   readonly reconnectGraceSeconds: number;
   readonly heartbeatIntervalMs: number;
@@ -33,6 +35,10 @@ export const NETWORK_CONFIG: NetworkConfig = {
     storageBucket: readEnv('VITE_FIREBASE_STORAGE_BUCKET'),
     messagingSenderId: readEnv('VITE_FIREBASE_MESSAGING_SENDER_ID'),
     appId: readEnv('VITE_FIREBASE_APP_ID'),
+  },
+  appCheck: {
+    siteKey: readEnv('VITE_FIREBASE_APPCHECK_SITE_KEY'),
+    debugToken: readEnv('VITE_FIREBASE_APPCHECK_DEBUG_TOKEN'),
   },
   roomPathPrefix: 'color-link-rooms',
   reconnectGraceSeconds: 45,

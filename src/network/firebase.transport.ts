@@ -1,4 +1,5 @@
 import {getApp, getApps, initializeApp, type FirebaseApp} from 'firebase/app';
+import {initializeAppCheck, ReCaptchaV3Provider} from 'firebase/app-check';
 import {getAuth, signInAnonymously} from 'firebase/auth';
 import {
   get,
@@ -93,6 +94,23 @@ export function normalizeRoomState(raw: unknown): RoomState | null {
   };
 }
 
+/** Creates the Firebase app, attaching App Check before any service is used. */
+function createFirebaseApp(): FirebaseApp {
+  const app = initializeApp(NETWORK_CONFIG.firebase);
+  const {siteKey, debugToken} = NETWORK_CONFIG.appCheck;
+  if (siteKey) {
+    if (debugToken) {
+      (globalThis as {FIREBASE_APPCHECK_DEBUG_TOKEN?: string}).FIREBASE_APPCHECK_DEBUG_TOKEN =
+        debugToken;
+    }
+    initializeAppCheck(app, {
+      provider: new ReCaptchaV3Provider(siteKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+  }
+  return app;
+}
+
 class RealtimeDatabaseTransport implements TransportAdapter {
   public readonly mode: TransportMode = 'firebase';
   private readonly app: FirebaseApp;
@@ -100,7 +118,7 @@ class RealtimeDatabaseTransport implements TransportAdapter {
   private signIn: Promise<string | null> | null = null;
 
   constructor() {
-    this.app = getApps().length > 0 ? getApp() : initializeApp(NETWORK_CONFIG.firebase);
+    this.app = getApps().length > 0 ? getApp() : createFirebaseApp();
     this.db = getDatabase(this.app);
   }
 
