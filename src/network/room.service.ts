@@ -163,11 +163,18 @@ export class RoomService {
     }
   }
 
+  /** The backend identity when there is one, otherwise a random local id. */
+  private async resolvePlayerId(): Promise<string> {
+    return (await this.transport.resolvePlayerId?.()) ?? generatePlayerId();
+  }
+
   public async createRoom(
     hostName: string,
     boardSelection: string,
   ): Promise<{readonly ok: true; readonly room: RoomState} | {readonly ok: false; readonly error: string}> {
     this.detachRoom();
+    // Resolved first so that sign-in completes before any database access.
+    const playerId = await this.resolvePlayerId();
     const now = this.nowProvider();
     let roomCode = generateId(GAME_CONFIG.roomCodeLength, GAME_CONFIG.roomCodeAlphabet);
 
@@ -179,7 +186,6 @@ export class RoomService {
       roomCode = generateId(GAME_CONFIG.roomCodeLength, GAME_CONFIG.roomCodeAlphabet);
     }
 
-    const playerId = generatePlayerId();
     const preset = selectBoardPreset(boardSelection);
     const hostSlot: PlayerSlotState = {
       id: playerId,
@@ -263,12 +269,14 @@ export class RoomService {
     rawCode: string,
     playerName: string,
     existingPlayerId?: string,
+    existingRole?: PlayerRole,
   ): Promise<{readonly ok: true; readonly room: RoomState; readonly role: PlayerRole} | {readonly ok: false; readonly error: string}> {
     const roomCode = rawCode.trim().toUpperCase();
     if (roomCode.length !== GAME_CONFIG.roomCodeLength) {
       return {ok: false, error: 'invalid_room_code'};
     }
 
+    const resolvedId = await this.resolvePlayerId();
     const existing = await this.transport.getRoom(roomCode);
     if (!existing) {
       return {ok: false, error: 'room_not_found'};
@@ -277,8 +285,11 @@ export class RoomService {
     const now = this.nowProvider();
 
     // 1. Reconnect to an existing seat if playerId matches.
+    // Both seats can share one id (two tabs of a browser), so the saved seat is tried first.
     if (existingPlayerId) {
-      for (const role of ['host', 'guest'] as const) {
+      const roles: readonly PlayerRole[] =
+        existingRole === 'guest' ? ['guest', 'host'] : ['host', 'guest'];
+      for (const role of roles) {
         const slot = existing.players[role];
         if (slot?.id === existingPlayerId) {
           const updatedSlot: PlayerSlotState = {
@@ -322,7 +333,7 @@ export class RoomService {
       return {ok: false, error: 'room_full'};
     }
 
-    const playerId = generatePlayerId();
+    const playerId = resolvedId;
     const cleanedName =
       playerName.trim() || existing.players[assignedRole]?.name || '';
     const claimedSlot: PlayerSlotState = {
@@ -362,7 +373,7 @@ export class RoomService {
     if (!saved) {
       return false;
     }
-    const result = await this.joinRoom(saved.roomCode, saved.name, saved.playerId);
+    const result = await this.joinRoom(saved.roomCode, saved.name, saved.playerId, saved.role);
     if (!result.ok) {
       this.saveSession(null);
       return false;

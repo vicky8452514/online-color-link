@@ -368,6 +368,10 @@ export class BotRoomTransport implements TransportAdapter {
     return this.network.mode;
   }
 
+  public async resolvePlayerId(): Promise<string | null> {
+    return (await this.network.resolvePlayerId?.()) ?? null;
+  }
+
   public async hostBotRoom(room: RoomState): Promise<void> {
     if (!room.bot) {
       throw new Error('A single-player room needs a bot seat.');

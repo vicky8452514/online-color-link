@@ -13,6 +13,7 @@ export interface NetworkConfig {
   readonly roomPathPrefix: string;
   readonly reconnectGraceSeconds: number;
   readonly heartbeatIntervalMs: number;
+  readonly authTimeoutMs: number;
   readonly localRelayEndpoint: string;
   readonly sessionStorageKey: string;
   readonly roomQueryParam: string;
@@ -36,6 +37,7 @@ export const NETWORK_CONFIG: NetworkConfig = {
   roomPathPrefix: 'color-link-rooms',
   reconnectGraceSeconds: 45,
   heartbeatIntervalMs: 5000,
+  authTimeoutMs: 5000,
   localRelayEndpoint: '/__color_link_relay',
   sessionStorageKey: 'color-link-session-v1',
   roomQueryParam: 'room',

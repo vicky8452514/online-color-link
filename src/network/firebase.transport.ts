@@ -1,4 +1,5 @@
-import {getApp, getApps, initializeApp} from 'firebase/app';
+import {getApp, getApps, initializeApp, type FirebaseApp} from 'firebase/app';
+import {getAuth, signInAnonymously} from 'firebase/auth';
 import {
   get,
   getDatabase,
@@ -94,11 +95,39 @@ export function normalizeRoomState(raw: unknown): RoomState | null {
 
 class RealtimeDatabaseTransport implements TransportAdapter {
   public readonly mode: TransportMode = 'firebase';
+  private readonly app: FirebaseApp;
   private readonly db: Database;
+  private signIn: Promise<string | null> | null = null;
 
   constructor() {
-    const app = getApps().length > 0 ? getApp() : initializeApp(NETWORK_CONFIG.firebase);
-    this.db = getDatabase(app);
+    this.app = getApps().length > 0 ? getApp() : initializeApp(NETWORK_CONFIG.firebase);
+    this.db = getDatabase(this.app);
+  }
+
+  /** Signs in anonymously on first need. A failed attempt is retried on the next call. */
+  public resolvePlayerId(): Promise<string | null> {
+    this.signIn ??= this.signInWithTimeout().catch((error: unknown) => {
+      console.warn('Anonymous sign-in unavailable, using a local player id.', error);
+      this.signIn = null;
+      return null;
+    });
+    return this.signIn;
+  }
+
+  private async signInWithTimeout(): Promise<string> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(
+        () => reject(new Error('Anonymous sign-in timed out.')),
+        NETWORK_CONFIG.authTimeoutMs,
+      );
+    });
+    try {
+      const credential = await Promise.race([signInAnonymously(getAuth(this.app)), timeout]);
+      return credential.user.uid;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   private roomPath(roomCode: string): string {
