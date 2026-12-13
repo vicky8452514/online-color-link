@@ -61,8 +61,23 @@ export class MatchmakingService {
     return () => this.listeners.delete(listener);
   }
 
+  /**
+   * Online players by state. The database is only contacted while subscribed, so call this
+   * when the matchmaking panel opens and the returned function when it closes.
+   */
   public subscribeCounts(listener: (counts: PresenceCounts) => void): () => void {
-    return this.transport.matchmaking?.subscribePresenceCounts(listener) ?? (() => {});
+    let closed = false;
+    let unsubscribe: (() => void) | undefined;
+    // Signed in first, because the database rules only let players read presence.
+    void Promise.resolve(this.transport.resolvePlayerId?.()).then(() => {
+      if (!closed) {
+        unsubscribe = this.transport.matchmaking?.subscribePresenceCounts(listener);
+      }
+    });
+    return () => {
+      closed = true;
+      unsubscribe?.();
+    };
   }
 
   public async start(playerName: string): Promise<void> {

@@ -242,6 +242,35 @@ describe('Matchmaking service', () => {
     expect(queue.presence.size).toBe(0);
   });
 
+  it('counts searching and playing players only while subscribed', async () => {
+    const {queue, player} = lobby();
+    const [first, second, third] = [player(), player(), player()];
+    const seen: {searching: number; playing: number}[] = [];
+    const unsubscribe = first.matchmaking.subscribeCounts((counts) => seen.push(counts));
+    await settle();
+
+    await first.matchmaking.start('First');
+    expect(seen.at(-1)).toEqual({searching: 1, playing: 0});
+    await second.matchmaking.start('Second');
+    await settle();
+    await third.matchmaking.start('Third');
+    expect(seen.at(-1)).toEqual({searching: 1, playing: 2});
+
+    unsubscribe();
+    const reported = seen.length;
+    await third.matchmaking.cancel();
+    expect(seen).toHaveLength(reported);
+    expect(queue.presence.size).toBe(2);
+  });
+
+  it('never subscribes when the panel closes before sign-in finishes', async () => {
+    const {queue, player} = lobby();
+    const subscribe = vi.spyOn(queue, 'subscribePresenceCounts');
+    player().matchmaking.subscribeCounts(() => {})();
+    await settle();
+    expect(subscribe).not.toHaveBeenCalled();
+  });
+
   it('reports failure when the transport cannot match players', async () => {
     const transport = new MockTransport();
     Object.defineProperty(transport, 'matchmaking', {value: undefined});
