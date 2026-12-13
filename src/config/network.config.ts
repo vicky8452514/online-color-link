@@ -15,7 +15,7 @@ export interface NetworkConfig {
   /** App Check stays off while the site key is empty. */
   readonly appCheck: {readonly siteKey: string; readonly debugToken: string};
   readonly roomPathPrefix: string;
-  /** Off unless VITE_MATCHMAKING_ENABLED is 'true': it needs database rules that allow the queue. */
+  /** On unless VITE_MATCHMAKING_ENABLED is 'false'. Needs database rules that allow the queue. */
   readonly matchmakingEnabled: boolean;
   readonly queuePathPrefix: string;
   readonly presencePathPrefix: string;
@@ -64,7 +64,7 @@ export const NETWORK_CONFIG: NetworkConfig = {
     debugToken: readEnv('VITE_FIREBASE_APPCHECK_DEBUG_TOKEN'),
   },
   roomPathPrefix: 'color-link-rooms',
-  matchmakingEnabled: readEnv('VITE_MATCHMAKING_ENABLED') === 'true',
+  matchmakingEnabled: readEnv('VITE_MATCHMAKING_ENABLED') !== 'false',
   queuePathPrefix: 'color-link-queue',
   presencePathPrefix: 'color-link-presence',
   limitPathPrefix: 'color-link-limits',
