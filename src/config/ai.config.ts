@@ -56,6 +56,8 @@ export interface AiConfig {
   readonly proofTimeMs: number;
   /** Shortest visible pause before the computer moves, so its turns do not flash by. */
   readonly minThinkMs: number;
+  /** Delay between colours while the computer's proof is drawn on the finished board. */
+  readonly proofRevealStepMs: number;
   /** Start cells tried when building a safe move opens a new colour in free space. */
   readonly openingTries: number;
   readonly difficulty: Readonly<Record<BotDifficulty, DifficultyConfig>>;
@@ -74,6 +76,7 @@ export const AI_CONFIG: AiConfig = {
   },
   proofTimeMs: 60_000,
   minThinkMs: 900,
+  proofRevealStepMs: 450,
   openingTries: 6,
   difficulty: {
     easy: {

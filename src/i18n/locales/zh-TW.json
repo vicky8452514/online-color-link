@@ -111,6 +111,11 @@
     "statusIncomplete": "尚未連至另一端點",
     "statusEmpty": "尚未繪製"
   },
+  "review": {
+    "computerProved": "電腦證明成功，棋盤上是它的解法。",
+    "openResult": "再戰一局／返回大廳",
+    "viewSolution": "查看解答"
+  },
   "modal": {
     "rulesTitle": "Color Link 規則說明",
     "rulesLine1": "雙方於 10×10 棋盤輪流落子（每回合限時 {{turnSec}} 秒）。開局首手僅放 1 顆端點，之後每回合放置 2 顆端點，可自由選擇相同或不同色票（共 {{colors}} 色，每色最多 2 顆）。",

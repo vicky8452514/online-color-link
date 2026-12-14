@@ -11,6 +11,7 @@ import {
 } from '../config/boards.config';
 import {GAME_CONFIG, getColorSlotConfig} from '../config/game.config';
 import {BOT_DIFFICULTIES, type BotDifficulty} from '../core/ai/ai.interface';
+import {AI_CONFIG} from '../config/ai.config';
 import {NETWORK_CONFIG} from '../config/network.config';
 import {
   getAvailablePlayerColors,
@@ -20,7 +21,12 @@ import {
   hasAnyLegalPlacement,
 } from '../core/board';
 import {evaluateSinglePath, validateProofSolution} from '../core/proof';
-import {canCallImpossible, getOpponent} from '../core/rules';
+import {
+  canCallImpossible,
+  firstProofPaths,
+  getOpponent,
+  hasProofBy,
+} from '../core/rules';
 import {
   computeRemainingSeconds,
   DeterministicTimer,
@@ -142,6 +148,9 @@ export class AppController {
   private draftProofPaths: ProofPaths = {};
   private lastSyncedPhaseKey = '';
   private lastDrawKey = '';
+  /** Set while the computer's proof is on show instead of the result dialog. */
+  private review: {key: string; shownPaths: number; dialogOpen: boolean} | null = null;
+  private reviewTimer: ReturnType<typeof setInterval> | null = null;
   private drawTimer: ReturnType<typeof setTimeout> | null = null;
   private boardRenderer: BoardRenderer | null = null;
   private timerValueEl: HTMLElement | null = null;
@@ -227,6 +236,7 @@ export class AppController {
       this.draftProofPaths = {};
       this.activeProofColor = null;
       this.lastSyncedPhaseKey = '';
+      this.endReview();
       this.renderAll();
       return;
     }
@@ -270,9 +280,74 @@ export class AppController {
       this.draftProofPaths = this.clonePaths(game.proofPaths);
     }
 
+    this.syncReview(room, phaseKey);
     this.syncTimers(room, role);
     this.renderAll();
     this.maybePlayStarterDraw(room);
+  }
+
+  /** Starts drawing a computer proof once per finished game, and forgets it afterwards. */
+  private syncReview(room: RoomState, key: string): void {
+    if (!room.bot || !hasProofBy(room.game, room.bot.role)) {
+      this.endReview();
+      return;
+    }
+    if (this.review?.key === key) {
+      return;
+    }
+    this.endReview();
+    const review = {key, shownPaths: 1, dialogOpen: false};
+    this.review = review;
+    const total = getProofTargets(room.game).length;
+    this.reviewTimer = setInterval(() => {
+      if (review.shownPaths >= total) {
+        this.stopReviewTimer();
+        return;
+      }
+      review.shownPaths += 1;
+      if (this.context) {
+        this.renderBoardAndSide(this.context);
+      }
+    }, AI_CONFIG.proofRevealStepMs);
+  }
+
+  private stopReviewTimer(): void {
+    if (this.reviewTimer) {
+      clearInterval(this.reviewTimer);
+      this.reviewTimer = null;
+    }
+  }
+
+  private endReview(): void {
+    this.stopReviewTimer();
+    this.review = null;
+  }
+
+  private setResultDialogOpen(open: boolean): void {
+    if (this.review) {
+      this.review.dialogOpen = open;
+      this.renderModals();
+    }
+  }
+
+  private createResultBar(): HTMLElement {
+    const bar = document.createElement('div');
+    bar.className = 'result-bar';
+    bar.dataset.testid = 'result-bar';
+
+    const text = document.createElement('span');
+    text.textContent = t('review.computerProved');
+
+    const openBtn = document.createElement('button');
+    openBtn.type = 'button';
+    openBtn.className = 'btn btn-primary';
+    openBtn.dataset.testid = 'show-result-btn';
+    openBtn.textContent = t('review.openResult');
+    openBtn.addEventListener('click', () => this.setResultDialogOpen(true));
+
+    bar.appendChild(text);
+    bar.appendChild(openBtn);
+    return bar;
   }
 
   /** Plays the first-move draw once per game start; both clients derive the result from state. */
@@ -1278,6 +1353,9 @@ export class AppController {
 
     bannerHolder.innerHTML = '';
     this.disconnectBannerEl = null;
+    if (this.review) {
+      bannerHolder.appendChild(this.createResultBar());
+    }
 
     const opponent = room.players[getOpponent(role)];
     if (
@@ -1326,7 +1404,9 @@ export class AppController {
         selectedPlacementColor: this.selectedPlacementColor,
         stagedPlacements: this.stagedPlacements,
         activeProofColor: isMyProofTurn ? this.activeProofColor : null,
-        draftProofPaths: this.draftProofPaths,
+        draftProofPaths: this.review
+          ? firstProofPaths(game, this.review.shownPaths)
+          : this.draftProofPaths,
       });
     }
 
@@ -1723,7 +1803,8 @@ export class AppController {
       return;
     }
 
-    if (this.context && this.context.room.game.phase === 'finished') {
+    const resultHidden = this.review !== null && !this.review.dialogOpen;
+    if (this.context && this.context.room.game.phase === 'finished' && !resultHidden) {
       this.renderGameOverModal(this.context);
     }
   }
@@ -1929,6 +2010,15 @@ export class AppController {
       void this.roomService.submitRematchVote('rematch', this.rematchBoardSelection);
     });
 
+    if (this.review) {
+      const solutionBtn = document.createElement('button');
+      solutionBtn.type = 'button';
+      solutionBtn.className = 'btn btn-ghost';
+      solutionBtn.dataset.testid = 'view-solution-btn';
+      solutionBtn.textContent = t('review.viewSolution');
+      solutionBtn.addEventListener('click', () => this.setResultDialogOpen(false));
+      actions.appendChild(solutionBtn);
+    }
     actions.appendChild(exitBtn);
     actions.appendChild(rematchBtn);
     card.appendChild(actions);

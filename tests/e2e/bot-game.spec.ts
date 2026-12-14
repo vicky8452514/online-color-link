@@ -47,7 +47,16 @@ test.describe('Single-player game against the computer', () => {
 
     // The computer only plays moves it can prove, so calling impossible loses.
     await impossibleBtn.click();
-    await expect(page.getByTestId('game-over-modal')).toBeVisible({timeout: 30_000});
+    // The computer's paths stay on the board; the result dialog waits for the player.
+    await expect(page.getByTestId('result-bar')).toBeVisible({timeout: 30_000});
+    await expect(page.locator('.proof-polyline').first()).toBeVisible();
+    await expect(page.getByTestId('game-over-modal')).toHaveCount(0);
+    await page.getByTestId('show-result-btn').click();
+    await expect(page.getByTestId('game-over-modal')).toBeVisible();
+    await page.getByTestId('view-solution-btn').click();
+    await expect(page.getByTestId('game-over-modal')).toHaveCount(0);
+    await expect(page.locator('.proof-polyline').first()).toBeVisible();
+    await page.getByTestId('show-result-btn').click();
     await expect(page.getByTestId('game-over-title')).toHaveText('對手獲勝');
     await expect(page.getByTestId('game-over-modal')).toContainText('電腦（困難）');
     await expect(page.getByTestId('game-over-modal')).toContainText('對手希望再戰一局');
@@ -55,6 +64,8 @@ test.describe('Single-player game against the computer', () => {
     await page.getByTestId('rematch-btn').click();
     await expect(page.getByTestId('game-over-modal')).toBeHidden({timeout: 15_000});
     await expect(page.getByTestId('board-column')).toBeVisible();
+    await expect(page.getByTestId('result-bar')).toHaveCount(0);
+    await expect(page.locator('.proof-polyline')).toHaveCount(0);
 
     await page.getByTestId('leave-room-btn').click();
     await expect(page.getByTestId('play-bot-btn')).toBeVisible();

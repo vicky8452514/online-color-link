@@ -21,6 +21,8 @@ import {
   selectRandomStartingPlayer,
   startMatch,
   submitProof,
+  firstProofPaths,
+  hasProofBy,
 } from '../../src/core/rules';
 import {computeRemainingSeconds, formatCountdown} from '../../src/core/timer';
 import {RoomService} from '../../src/network/room.service';
@@ -334,5 +336,32 @@ describe('board categories', () => {
     expect(getBoardCategoryForSelection('random-corridor').id).toBe('corridor');
     const pick = selectBoardPreset('random-citadel', () => 0.5);
     expect(getBoardCategoryForSelection(pick.id).id).toBe('citadel');
+  });
+});
+
+describe('reviewing a finished proof', () => {
+  const standardPreset = selectBoardPreset('standard');
+  const base = createInitialGameState(standardPreset, 'host', 0, true);
+  const path = (row: number) => Array.from({length: 6}, (_, col) => ({row, col}));
+  const state = {
+    ...base,
+    phase: 'finished' as const,
+    winner: 'guest' as const,
+    winReason: 'proof_success' as const,
+    pieces: ['c1', 'c2'].flatMap((colorId, row) =>
+      [0, 5].map((col) => ({colorId, isFixed: false, placedBy: 'host' as const, coord: {row, col}})),
+    ),
+    proofPaths: {c1: path(0), c2: path(1)},
+  };
+
+  it('is offered only for the seat that proved its board', () => {
+    expect(hasProofBy(state, 'guest')).toBe(true);
+    expect(hasProofBy(state, 'host')).toBe(false);
+    expect(hasProofBy({...state, winReason: 'proof_failed'}, 'guest')).toBe(false);
+  });
+
+  it('reveals the paths one colour at a time', () => {
+    expect(Object.keys(firstProofPaths(state, 1))).toHaveLength(1);
+    expect(firstProofPaths(state, 2)).toEqual(state.proofPaths);
   });
 });

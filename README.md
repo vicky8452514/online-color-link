@@ -14,6 +14,7 @@ A two-player online color-linking puzzle game, with a single-player mode against
 - ✨ Pick a board category when enough players are online
 - ✨ Leaving a matchmaking game ends it right away
 - 🎨 English is now the default language; switch to Chinese any time
+- ✨ When the computer proves you wrong, its solution is drawn on the board before the rematch dialog
 
 ### 2026-12-13
 - 🤖 Single-player mode: play the computer at Easy, Normal or Hard
@@ -66,6 +67,7 @@ Without Firebase configured (see `.env.example`), the app uses a built-in local 
 - ✨ 上線人數夠多時，可選擇棋盤類別
 - ✨ 離開配對對局時，該局立即結束
 - 🎨 預設語言改為英文，可隨時切換中文
+- ✨ 宣告無解而電腦證明成功時，先在棋盤上畫出解答，再由您打開再戰視窗
 
 ### 2026-12-13
 - 🤖 單人模式：與電腦對戰，可選簡單、普通、困難三種難度

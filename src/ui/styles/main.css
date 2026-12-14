@@ -568,6 +568,20 @@ input:focus-visible {
   white-space: nowrap;
 }
 
+.result-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-inner);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+}
+
 .banner-warning {
   padding: 0.75rem 1rem;
   border-radius: var(--radius-inner);

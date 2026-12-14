@@ -213,6 +213,23 @@ export function submitProof(
   };
 }
 
+/** True when the game ended because the given seat proved its board, leaving paths to look at. */
+export function hasProofBy(state: GameState, role: PlayerRole): boolean {
+  return state.phase === 'finished' && state.winReason === 'proof_success' && state.winner === role;
+}
+
+/** The first `count` proof paths, in target order, for drawing a solution colour by colour. */
+export function firstProofPaths(state: GameState, count: number): ProofPaths {
+  const shown: Record<string, ProofPaths[string]> = {};
+  for (const {colorId} of getProofTargets(state).slice(0, count)) {
+    const path = state.proofPaths[colorId];
+    if (path) {
+      shown[colorId] = path;
+    }
+  }
+  return shown;
+}
+
 export function forfeitProof(
   state: GameState,
   actor: PlayerRole,

@@ -111,6 +111,11 @@
     "statusIncomplete": "Not connected",
     "statusEmpty": "Not drawn"
   },
+  "review": {
+    "computerProved": "The computer proved it. Its solution is on the board.",
+    "openResult": "Rematch / Exit",
+    "viewSolution": "View solution"
+  },
   "modal": {
     "rulesTitle": "Color Link Rules",
     "rulesLine1": "Players take turns ({{turnSec}}s each) placing endpoints on the 10×10 grid. On the opening turn, place 1 endpoint; every turn after, place 2 endpoints of the same or different colors ({{colors}} colors, up to 2 pieces each).",
